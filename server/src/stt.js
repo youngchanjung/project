@@ -1,14 +1,28 @@
 // 음성 → 글 (Microsoft Azure AI Speech "빠른 전사" Fast transcription REST API)
 // https://learn.microsoft.com/azure/ai-services/speech-service/fast-transcription-create
-// .env 의 AZURE_SPEECH_KEY 와 AZURE_SPEECH_REGION(또는 AZURE_SPEECH_ENDPOINT)이 있을 때만 동작합니다.
+// 인증은 둘 중 하나:
+//  1) 리소스 키: AZURE_SPEECH_KEY + AZURE_SPEECH_REGION(또는 AZURE_SPEECH_ENDPOINT)
+//  2) 키 없이 회사 앱 등록(Entra ID): M365_TENANT_ID/CLIENT_ID/CLIENT_SECRET + AZURE_SPEECH_ENDPOINT(사용자 지정 도메인)
+//     → Azure 에서 Speech 리소스에 그 앱의 'Cognitive Services User' 역할을 줘야 합니다.
 // 파일을 보내면 같은 요청 안에서 결과가 돌아옵니다(실제 길이보다 빠름). 파일 한도: 500MB 미만, 5시간 미만.
 import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
 import crypto from 'node:crypto';
 import { config } from './config.js';
+import { m365Ready, azureAiToken } from './m365.js';
 
-export const sttEnabled = () => !!(config.azureSpeechKey && (config.azureSpeechEndpoint || config.azureSpeechRegion));
+// 어떤 방식으로 인증하는지: 'key' | 'entra' | null(꺼짐)
+export function sttAuthMode() {
+  if (config.azureSpeechKey && (config.azureSpeechEndpoint || config.azureSpeechRegion)) return 'key';
+  if (config.azureSpeechEndpoint && m365Ready()) return 'entra';
+  return null;
+}
+export const sttEnabled = () => !!sttAuthMode();
+async function authHeaders() {
+  if (sttAuthMode() === 'key') return { 'Ocp-Apim-Subscription-Key': config.azureSpeechKey };
+  return { Authorization: `Bearer ${await azureAiToken()}` };
+}
 export const STT_MAX_MB = 500;
 // Azure 가 받는 형식 (문서: WAV, MP3, OPUS/OGG, FLAC, WMA, AAC, AMR, WebM, SPEEX)
 // m4a/mp4(휴대폰·Teams 녹음)는 문서 목록에 없지만 안의 소리가 AAC 라 함께 받습니다. 거절되면 mp3/wav 로 바꿔 올리도록 안내합니다.
@@ -36,7 +50,11 @@ function sttError(status, body, ext) {
   const msg = body?.error?.message || body?.message || '';
   const code = body?.error?.code || body?.code || '';
   let text;
-  if (status === 401 || status === 403) text = 'Azure Speech 인증에 실패했습니다. AZURE_SPEECH_KEY 와 AZURE_SPEECH_REGION(지역)을 확인하세요.';
+  if (status === 401 || status === 403) {
+    text = sttAuthMode() === 'entra'
+      ? 'Azure Speech 인증에 실패했습니다. Speech 리소스에 회사 앱(M365_CLIENT_ID)의 "Cognitive Services User" 역할이 있는지, AZURE_SPEECH_ENDPOINT 가 맞는지 확인하세요.'
+      : 'Azure Speech 인증에 실패했습니다. AZURE_SPEECH_KEY 와 AZURE_SPEECH_REGION(지역)을 확인하세요.';
+  }
   else if (status === 404) text = 'Azure Speech 주소를 찾지 못했습니다. AZURE_SPEECH_REGION 또는 AZURE_SPEECH_ENDPOINT 를 확인하세요.';
   else if (status === 413) text = `녹음 파일이 너무 큽니다 (Azure 한도 ${STT_MAX_MB}MB 미만).`;
   else if (status === 429) text = 'Azure Speech 사용 한도(동시 처리·요금제)를 넘었습니다. 잠시 후 다시 시도하세요.';
@@ -103,7 +121,7 @@ export function parseTranscription(body) {
 
 // 녹음 파일 → 전사본. poster 는 테스트에서 바꿔 끼움
 export async function transcribe(file, lang, { poster = postMultipart } = {}) {
-  const { status, body } = await poster(sttUrl(), { 'Ocp-Apim-Subscription-Key': config.azureSpeechKey }, { definition: JSON.stringify(sttDefinition(lang)) }, file);
+  const { status, body } = await poster(sttUrl(), await authHeaders(), { definition: JSON.stringify(sttDefinition(lang)) }, file);
   if (status < 200 || status >= 300) throw sttError(status, body, path.extname(file).toLowerCase());
   return parseTranscription(body);
 }

@@ -82,3 +82,31 @@ test('실제 전송 형식(multipart): definition 과 audio 파일이 스트림�
     assert.match(got.url, /^\/speechtotext\/transcriptions:transcribe\?api-version=/);
   } finally { delete process.env.NODE_TLS_REJECT_UNAUTHORIZED; srv.close(); Object.assign(config, { azureSpeechEndpoint: '' }); }
 });
+
+test('키 없이 회사 앱 등록(Entra ID) 토큰으로 Azure Speech 호출', async () => {
+  const { config } = await import('../src/config.js');
+  const saved = { ...config.m365 }, savedFetch = globalThis.fetch;
+  Object.assign(config, { azureSpeechKey: '', azureSpeechRegion: '', azureSpeechEndpoint: 'https://sched-speech.cognitiveservices.azure.com' });
+  Object.assign(config.m365, { tenantId: 't1', clientId: 'c1', clientSecret: 's1' });
+  let scopes = [];
+  globalThis.fetch = async (url, opt) => { scopes.push(new URLSearchParams(opt.body).get('scope')); return new Response(JSON.stringify({ access_token: 'aad-tok', expires_in: 3600 })); };
+  try {
+    const { transcribe, sttAuthMode, sttEnabled } = await import('../src/stt.js');
+    assert.equal(sttAuthMode(), 'entra');
+    assert.equal(sttEnabled(), true);
+    const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+    const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'stt-')), 'a.wav'); fs.writeFileSync(f, 'x');
+    const poster = async (url, headers) => { assert.equal(headers.Authorization, 'Bearer aad-tok'); assert.equal(headers['Ocp-Apim-Subscription-Key'], undefined); assert.match(url, /^https:\/\/sched-speech\.cognitiveservices\.azure\.com\/speechtotext/); return { status: 200, body: { phrases: [] } }; };
+    await transcribe(f, 'ko', { poster });
+    await transcribe(f, 'ko', { poster }); // 토큰 재사용
+    assert.deepEqual(scopes, ['https://cognitiveservices.azure.com/.default']);
+    await assert.rejects(transcribe(f, 'ko', { poster: async () => ({ status: 401, body: {} }) }), /Cognitive Services User/);
+    // 지역만 있고 키가 없으면 꺼짐 (Entra 는 사용자 지정 도메인 주소가 필요)
+    Object.assign(config, { azureSpeechEndpoint: '', azureSpeechRegion: 'koreacentral' });
+    assert.equal(sttAuthMode(), null);
+  } finally {
+    globalThis.fetch = savedFetch; Object.assign(config.m365, saved);
+    Object.assign(config, { azureSpeechRegion: '', azureSpeechEndpoint: '' });
+    (await import('../src/m365.js')).resetToken();
+  }
+});

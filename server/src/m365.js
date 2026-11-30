@@ -13,19 +13,23 @@ export const features = () => ({
 });
 
 // ---- 앱 전용 토큰 (client credentials) ----
-let tok = null;
-async function appToken() {
+// scope 별로 따로 보관: Graph(메일·달력) / Azure AI 서비스(회의 음성인식, 키 대신 쓸 때)
+const toks = new Map();
+async function appToken(scope = 'https://graph.microsoft.com/.default') {
+  const tok = toks.get(scope);
   if (tok && tok.exp > Date.now() + 60e3) return tok.value;
   const r = await fetch(`${c().loginBase}/${encodeURIComponent(c().tenantId)}/oauth2/v2.0/token`, {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: c().clientId, client_secret: c().clientSecret, scope: 'https://graph.microsoft.com/.default' })
+    body: new URLSearchParams({ grant_type: 'client_credentials', client_id: c().clientId, client_secret: c().clientSecret, scope })
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.access_token) throw new Error(`M365 토큰 발급 실패: ${j.error_description || j.error || r.status}`);
-  tok = { value: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000 };
-  return tok.value;
+  toks.set(scope, { value: j.access_token, exp: Date.now() + (Number(j.expires_in) || 3600) * 1000 });
+  return j.access_token;
 }
-export const resetToken = () => { tok = null; };
+// Azure Speech 를 키 없이 회사 앱 등록(Entra ID)으로 호출할 때 쓰는 토큰
+export const azureAiToken = () => appToken('https://cognitiveservices.azure.com/.default');
+export const resetToken = () => { toks.clear(); };
 
 // Graph 호출. 실패하면 Graph 오류 메시지로 Error
 export async function graph(method, path, body) {
