@@ -108,7 +108,7 @@ DB 구조 변경은 서버가 시작될 때 자동으로 적용됩니다. (업�
    - 요금: 녹음 시간 기준으로 과금됩니다. 정확한 금액은 [Azure Speech 가격](https://azure.microsoft.com/pricing/details/speech/) 의 "Fast Transcription" 항목에서 확인하세요. (무료 F0 계층의 월 5시간은 실시간 인식용이라 이 기능에는 S0 를 권장)
    - 회의 언어: 한국어(ko-KR)·베트남어(vi-VN)·영어(en-US)는 그 언어로, **여러 언어 섞임**은 언어를 지정하지 않고 다국어 모델이 문장마다 언어를 알아냅니다. 화자는 자동으로 구분됩니다(최대 `AZURE_MAX_SPEAKERS`명, 기본 10).
    - 브라우저 녹음은 webm(크롬·엣지) 또는 wav 로 저장됩니다. 휴대폰·Teams 녹음(m4a, mp4)도 올릴 수 있지만, 음성인식이 읽지 못하면 mp3 나 wav 로 바꿔 올려 주세요.
-2. **Claude 키**: <https://console.anthropic.com> → API Keys 에서 발급 → `.env` 의 `ANTHROPIC_API_KEY` 에 넣기
+2. **Claude 키** (나중에 넣어도 됨): <https://console.anthropic.com> → API Keys 에서 발급 → `.env` 의 `ANTHROPIC_API_KEY` 에 넣기. 자세한 순서는 [AI 정리 키 입력 안내](AI정리_키_입력_안내.md)
    - 1시간 회의 정리에 약 0.1~0.3달러(수백 원) 정도 듭니다. (전사본 길이에 따라 다름)
 3. **HTTPS 설정 (사내 IP 로 녹음하려면 필수)**: 브라우저는 보안 연결이 아닌 주소(`http://서버IP:3000`)에서 마이크를 막습니다.
    - 서버 PC 에서 `make-https-cert.bat` 을 **관리자 권한으로 실행** → 서버 다시 시작 → 직원은 `https://서버PC이름:3000` 으로 접속
