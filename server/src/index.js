@@ -1,6 +1,7 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import fs from 'node:fs';
+import os from 'node:os';
 import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -115,9 +116,32 @@ if (isMain) {
   const server = tls ? https.createServer(tls, app) : app;
   server.listen(config.port, () => {
     console.log(`일정관리 서버 시작: ${tls ? 'https' : 'http'}://localhost:${config.port}  (DB: ${config.dbClient === 'pg' ? 'PostgreSQL' : config.sqliteFile})`);
+    // 같은 사내망의 다른 PC에서 접속할 주소 (이 PC의 IPv4 주소들)
+    const proto = tls ? 'https' : 'http';
+    const ips = lanAddresses();
+    if (ips.length) {
+      console.log('다른 PC 접속 주소:');
+      for (const ip of ips) console.log(`  ${proto}://${ip}:${config.port}`);
+      console.log(`  ${proto}://${os.hostname()}:${config.port}  (PC 이름으로 접속)`);
+      console.log('  접속이 안 되면 Windows 방화벽에서 TCP ' + config.port + ' 포트를 열어 주세요 (설치 가이드 6단계).');
+    }
   });
   resumeMeetings().catch(e => console.error('회의록 처리 재개 실패', e));
   onPeriodic(syncAll);
   onDaily(dailyDigest);
   startScheduler();
+}
+
+// 이 PC의 사내망 IPv4 주소 (가상 어댑터·루프백·자동 할당 169.254.x.x 제외)
+export function lanAddresses(ifaces = os.networkInterfaces()) {
+  const skip = /vethernet|virtual|vmware|virtualbox|hyper-v|wsl|docker|loopback|vpn|tailscale|zerotier/i;
+  const out = [];
+  for (const [name, list] of Object.entries(ifaces || {})) {
+    if (skip.test(name)) continue;
+    for (const a of list || []) {
+      const v4 = a.family === 'IPv4' || a.family === 4;
+      if (v4 && !a.internal && !a.address.startsWith('169.254.')) out.push(a.address);
+    }
+  }
+  return [...new Set(out)];
 }
