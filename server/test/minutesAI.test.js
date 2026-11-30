@@ -100,7 +100,7 @@ test('키 없이 회사 앱 등록(Entra ID) 토큰으로 Azure Speech 호출', 
     await transcribe(f, 'ko', { poster });
     await transcribe(f, 'ko', { poster }); // 토큰 재사용
     assert.deepEqual(scopes, ['https://cognitiveservices.azure.com/.default']);
-    await assert.rejects(transcribe(f, 'ko', { poster: async () => ({ status: 401, body: {} }) }), /Cognitive Services User/);
+    await assert.rejects(transcribe(f, 'ko', { poster: async () => ({ status: 401, body: {} }) }), /Cognitive Services Speech User/);
     // 지역만 있고 키가 없으면 꺼짐 (Entra 는 사용자 지정 도메인 주소가 필요)
     Object.assign(config, { azureSpeechEndpoint: '', azureSpeechRegion: 'koreacentral' });
     assert.equal(sttAuthMode(), null);

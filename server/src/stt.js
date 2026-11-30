@@ -3,7 +3,7 @@
 // 인증은 둘 중 하나:
 //  1) 리소스 키: AZURE_SPEECH_KEY + AZURE_SPEECH_REGION(또는 AZURE_SPEECH_ENDPOINT)
 //  2) 키 없이 회사 앱 등록(Entra ID): M365_TENANT_ID/CLIENT_ID/CLIENT_SECRET + AZURE_SPEECH_ENDPOINT(사용자 지정 도메인)
-//     → Azure 에서 Speech 리소스에 그 앱의 'Cognitive Services User' 역할을 줘야 합니다.
+//     → Azure 에서 Speech 리소스에 그 앱의 'Cognitive Services Speech User' 역할을 줘야 합니다.
 // 파일을 보내면 같은 요청 안에서 결과가 돌아옵니다(실제 길이보다 빠름). 파일 한도: 500MB 미만, 5시간 미만.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,7 +52,7 @@ function sttError(status, body, ext) {
   let text;
   if (status === 401 || status === 403) {
     text = sttAuthMode() === 'entra'
-      ? 'Azure Speech 인증에 실패했습니다. Speech 리소스에 회사 앱(M365_CLIENT_ID)의 "Cognitive Services User" 역할이 있는지, AZURE_SPEECH_ENDPOINT 가 맞는지 확인하세요.'
+      ? 'Azure Speech 인증에 실패했습니다. Speech 리소스에 회사 앱(M365_CLIENT_ID)의 "Cognitive Services Speech User" 역할이 있는지, AZURE_SPEECH_ENDPOINT 가 맞는지 확인하세요.'
       : 'Azure Speech 인증에 실패했습니다. AZURE_SPEECH_KEY 와 AZURE_SPEECH_REGION(지역)을 확인하세요.';
   }
   else if (status === 404) text = 'Azure Speech 주소를 찾지 못했습니다. AZURE_SPEECH_REGION 또는 AZURE_SPEECH_ENDPOINT 를 확인하세요.';

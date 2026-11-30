@@ -95,13 +95,14 @@ DB 구조 변경은 서버가 시작될 때 자동으로 적용됩니다. (업�
 프로젝트 화면의 **회의록** 탭에서 회의를 녹음(또는 녹음 파일 업로드)하면, 음성을 글로 바꾸고(Microsoft Azure Speech) AI가 요약·결정 사항·할 일·이슈로 정리합니다(Claude).
 할 일과 이슈는 **작업으로 등록 / 이슈로 등록** 버튼으로 바로 프로젝트에 넣을 수 있습니다.
 
-1. **Azure Speech 키**: <https://portal.azure.com> → 리소스 만들기 → **Speech**(음성 서비스) 생성 (지역은 가까운 곳, 예: Korea Central / Southeast Asia, 가격 계층은 Standard S0)
-   → 만든 리소스의 **키 및 엔드포인트** 화면에서 키 1개와 지역을 복사 → `.env` 의 `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` 에 넣기
-   - **키 없이 쓰기(선택)**: M365 연동용 앱 등록(`M365_TENANT_ID`·`M365_CLIENT_ID`·`M365_CLIENT_SECRET`)을 이미 했다면 Speech 키는 넣지 않아도 됩니다.
-     ① Speech 리소스 만들 때(또는 리소스의 "네트워킹/사용자 지정 도메인"에서) 사용자 지정 도메인 이름을 정하고
-     ② 리소스의 **액세스 제어(IAM) → 역할 할당 추가 → Cognitive Services User** 를 그 앱(M365_CLIENT_ID)에 주고
-     ③ `.env` 에 `AZURE_SPEECH_ENDPOINT=https://도메인이름.cognitiveservices.azure.com` 만 넣으면 됩니다. (`AZURE_SPEECH_KEY` 는 비워 둠)
-   - Microsoft 365 구독에는 Azure Speech 가 포함되어 있지 않습니다. 어느 방식이든 **Azure 구독과 Speech 리소스는 필요**합니다.
+1. **Azure Speech (키 없이, 회사 앱 등록으로 접속)**: 따로 키를 받지 않고, M365 연동용 앱 등록(`M365_TENANT_ID`·`M365_CLIENT_ID`·`M365_CLIENT_SECRET`, [M365 연동 안내](M365_연동_안내.md) 1·3절)으로 접속합니다.
+   - Microsoft 365 구독에는 Azure Speech 가 들어 있지 않으므로 **Azure 구독과 Speech 리소스는 하나 만들어야** 합니다.
+   - ① <https://portal.azure.com> → 리소스 만들기 → **Speech**(음성 서비스) 생성: 지역은 가까운 곳(예: Korea Central / Southeast Asia), 가격 계층 Standard S0
+   - ② **사용자 지정 도메인 이름**을 정합니다 (만들 때 또는 리소스의 "네트워킹" 화면). 키 없이 접속하려면 꼭 필요하고, **한 번 정하면 바꿀 수 없습니다**. 예: `회사약어-schedule-speech`
+   - ③ 리소스의 **액세스 제어(IAM) → 추가 → 역할 할당 추가 → Cognitive Services Speech User** → 구성원에 "사용자, 그룹 또는 서비스 주체" → 일정관리 앱(M365_CLIENT_ID 의 앱 이름) 선택 → 저장
+   - ④ `.env` 에 `AZURE_SPEECH_ENDPOINT=https://사용자지정도메인.cognitiveservices.azure.com` 한 줄 추가 → 서버 다시 시작 (`AZURE_SPEECH_KEY` 는 넣지 않음)
+   - 역할을 준 뒤 실제로 적용되기까지 몇 분 걸릴 수 있습니다. 인증 오류가 나면 5~10분 뒤 "음성인식 다시 하기"를 눌러 보세요.
+   - (예비) 앱 등록을 쓸 수 없을 때만 리소스의 **키 및 엔드포인트** 화면의 키와 지역을 `AZURE_SPEECH_KEY`, `AZURE_SPEECH_REGION` 에 넣어 쓸 수 있습니다.
    - 회사 Microsoft 365 와 같은 계정(Entra ID)으로 Azure 구독을 만들면 결제·관리가 한곳에서 됩니다.
    - 방식: Azure "빠른 전사(Fast transcription)" — 파일을 보내면 녹음 길이보다 빨리 결과가 옵니다. 파일 한도 500MB 미만, 5시간 미만.
    - 요금: 녹음 시간 기준으로 과금됩니다. 정확한 금액은 [Azure Speech 가격](https://azure.microsoft.com/pricing/details/speech/) 의 "Fast Transcription" 항목에서 확인하세요. (무료 F0 계층의 월 5시간은 실시간 인식용이라 이 기능에는 S0 를 권장)
@@ -139,4 +140,4 @@ IT 담당자가 Entra ID 에 앱을 등록하고 `.env` 에 값을 넣으면 켜
 | 백업 실패: pg_dump 를 찾을 수 없음 | `.env` 에 `PG_BIN=C:\Program Files\PostgreSQL\17\bin` 추가 |
 | 설치 없이 잠깐 시험만 | `.env` 에 `DB_CLIENT=sqlite` 한 줄만 두면 `data\schedule.db` 파일로 동작 |
 | 회의록에서 "브라우저가 마이크를 막습니다" | https 주소로 접속했는지 (9단계 3번). 서버 PC 에서는 `http://localhost:3000` 도 녹음 가능 |
-| 회의록이 "오류" 상태 | 오류 문구 확인. Azure Speech 키·지역(키 없이 쓰면 역할 할당·AZURE_SPEECH_ENDPOINT), Claude 키, 남은 사용량, 인터넷 연결 확인 후 "음성인식 다시 하기" 또는 "AI 정리" |
+| 회의록이 "오류" 상태 | 오류 문구 확인. Azure Speech 역할 할당(Cognitive Services Speech User)·AZURE_SPEECH_ENDPOINT·M365 앱 등록 값, Claude 키, 남은 사용량, 인터넷 연결 확인 후 "음성인식 다시 하기" 또는 "AI 정리" |
