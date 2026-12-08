@@ -43,6 +43,7 @@ const ago = iso => {
 export default function Bell() {
   const [data, setData] = useState({ items: [], unread: 0 });
   const [open, setOpen] = useState(false);
+  const [top, setTop] = useState(60); // 휴대폰 화면에서 알림 창을 화면 폭에 맞춰 띄울 높이
   const box = useRef(null);
   const { user, setUser } = useApp();
   const [mailOn, setMailOn] = useState(false); // 메일 알림이 설정된 서버인지
@@ -65,10 +66,10 @@ export default function Bell() {
   };
   return (
     <div className="bell" ref={box}>
-      <button className="btn sm" onClick={() => { setOpen(!open); if (!open) load(); }} title={tr('알림')} aria-label={tr('알림')}>
+      <button className="btn sm" onClick={() => { setOpen(!open); if (!open) { load(); setTop(Math.round(box.current?.getBoundingClientRect().bottom || 54) + 6); } }} title={tr('알림')} aria-label={tr('알림')}>
         <Icon name="bell" />{data.unread > 0 && <span className="bell-n">{data.unread > 99 ? '99+' : data.unread}</span>}
       </button>
-      {open && <div className="bell-pop">
+      {open && <div className="bell-pop" style={{ '--bell-top': `${top}px` }}>
         <div className="bell-head"><b>{tr('알림')}</b>{data.unread > 0 && <button className="btn sm" onClick={() => read({ all: true })}>{tr('모두 읽음')}</button>}</div>
         <div className="list">
           {data.items.map(n => (
