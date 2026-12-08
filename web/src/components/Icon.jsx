@@ -19,7 +19,17 @@ const P = {
   users: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7" /><path d="M18 14a6 6 0 0 1 3.5 6" /></>,
   alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7v6" /><path d="M12 16.5h.01" /></>,
   chevl: <path d="m15 6-6 6 6 6" />,
-  menu: <><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></>
+  menu: <><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></>,
+  // 프로젝트 탭 메뉴용 (12/9)
+  gantt: <><path d="M4 6h9" /><path d="M8 12h10" /><path d="M6 18h7" /></>,
+  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7" /><circle cx="12" cy="12" r="3" /></>,
+  list: <><path d="M9 6h11" /><path d="M9 12h11" /><path d="M9 18h11" /><path d="M4 6h.01" /><path d="M4 12h.01" /><path d="M4 18h.01" /></>,
+  edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>,
+  trend: <><path d="M3 20h18" /><path d="M4 16c4 0 5-9 9-9 3 0 4 3 7 3" /></>,
+  camera: <><path d="M3 8a2 2 0 0 1 2-2h2.5L9 4h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><circle cx="12" cy="13" r="3.5" /></>,
+  kanban: <><rect x="3" y="3" width="5" height="16" rx="1.5" /><rect x="10" y="3" width="5" height="11" rx="1.5" /><rect x="17" y="3" width="4" height="7" rx="1.5" /></>,
+  mic: <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v3" /></>,
+  calusers: <><rect x="3" y="4" width="18" height="17" rx="3" /><path d="M3 10h18" /><path d="M8 2v4" /><path d="M16 2v4" /><path d="M8 15h3" /><path d="M13 15h3" /></>
 };
 export default function Icon({ name, size = '1.1em', ...rest }) {
   return (

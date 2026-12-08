@@ -746,3 +746,45 @@ html,body{background:var(--bg-grad) fixed}
 .appbar,html .appbar{background:#fff;border-bottom:3px solid #f39a1e;box-shadow:0 2px 10px rgba(24,36,72,.08);min-height:72px;padding:10px 24px}
 .appbar-t{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#18244a}
 @media (prefers-color-scheme:dark){.appbar,html .appbar{background:#18244a;box-shadow:none}.appbar-t{color:#fff}}
+
+/* ===== 프로젝트 탭 메뉴 디자인 시안 (12/9, localStorage menu-look = a|b|c|d) ===== */
+.tabs[data-look] .tab{display:inline-flex;align-items:center;gap:7px}
+.tabs[data-look] .tab-icn{flex:none}
+.tab-cnt{font-size:var(--f-xs);font-weight:700;line-height:1;padding:4px 7px;border-radius:999px;background:var(--late-soft);color:var(--late)}
+.tab-grp{display:none}
+/* A. 알약 트랙: 회색 트랙 안에서 고른 탭만 흰 알약으로 떠오름 */
+.tabs[data-look=a]{display:flex;width:max-content;max-width:100%;background:var(--plan-soft);border:0;border-radius:16px;padding:5px;gap:2px;margin-bottom:14px}
+.tabs[data-look=a] .tab{border:0;margin:0;border-radius:12px;padding:7px 15px}
+.tabs[data-look=a] .tab:hover{background:color-mix(in srgb,var(--panel) 55%,transparent)}
+.tabs[data-look=a] .tab.active{background:var(--panel);color:var(--accent);box-shadow:0 1px 2px rgba(20,30,50,.08),0 2px 8px rgba(20,30,50,.08)}
+.page:has(>.tabs[data-look=a]) .toolbar{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:7px 10px;box-shadow:0 1px 3px rgba(20,30,50,.05)}
+.page:has(>.tabs[data-look=a]) .toolbar :is(.btn,.tbtn,.seg,input[type=search]){border-radius:999px}
+/* B. 색 아이콘 + 굵은 밑줄: 탭마다 고유 색, 고른 탭은 그 색 밑줄 */
+.tabs[data-look=b]{gap:0;border-bottom:1px solid var(--line)}
+.tabs[data-look=b] .tab{padding:7px 9px 8px;gap:6px;border-bottom:3px solid transparent;border-radius:10px 10px 0 0}
+.tabs[data-look=b] .tab-icn{width:28px;height:28px;padding:5px;border-radius:9px;color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+.tabs[data-look=b] .tab:hover{background:var(--hover)}
+.tabs[data-look=b] .tab.active{color:var(--c);border-color:var(--c);background:color-mix(in srgb,var(--c) 7%,transparent)}
+.tabs[data-look=b] .tab.active .tab-icn{background:var(--c);color:#fff}
+.page:has(>.tabs[data-look=b]) .toolbar{background:var(--wkend);border-radius:12px;padding:6px 8px}
+/* C. 폴더 카드: 고른 탭이 아래 도구줄 카드와 이어짐 */
+.tabs[data-look=c]{gap:4px;border-bottom:1px solid var(--line);margin-bottom:0}
+.tabs[data-look=c] .tab{border:1px solid transparent;border-bottom:0;border-radius:12px 12px 0 0;padding:8px 15px;margin-bottom:-1px;background:color-mix(in srgb,var(--plan-soft) 70%,transparent)}
+.tabs[data-look=c] .tab:hover{background:var(--plan-soft)}
+.tabs[data-look=c] .tab.active{background:var(--panel);border-color:var(--line);box-shadow:inset 0 3px 0 var(--accent);color:var(--accent)}
+.page:has(>.tabs[data-look=c]) .toolbar{background:var(--panel);border:1px solid var(--line);border-top:0;padding:10px 12px;margin-bottom:0}
+.page:has(>.tabs[data-look=c]) .toolbar:last-of-type{border-radius:0 0 14px 14px;margin-bottom:12px}
+.page:has(>.tabs[data-look=c]) .tabs+*:not(.toolbar){margin-top:12px}
+/* D. 묶음 리본: 일정·현황·협업으로 묶고 아이콘을 글자 위에 */
+.tabs[data-look=d]{border:0;gap:4px;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 8px;box-shadow:0 1px 3px rgba(20,30,50,.05)}
+.tabs[data-look=d] .tab-grp{display:flex;align-items:center;writing-mode:vertical-rl;font-size:var(--f-xs);font-weight:700;color:var(--muted);padding:0 4px 0 10px;margin-left:6px;border-left:1px solid var(--line);letter-spacing:.1em}
+.tabs[data-look=d] .tab-grp:first-child{border-left:0;margin-left:0;padding-left:2px}
+.tabs[data-look=d] .tab-grp.g-set{margin-left:auto;padding:0;border:0}
+.tabs[data-look=d] .tab{flex-direction:column;gap:3px;padding:7px 12px 6px;border:0;margin:0;border-radius:12px;font-size:var(--f-sm);min-width:76px;position:relative}
+.tabs[data-look=d] .tab-icn{width:26px;height:26px;color:var(--c)}
+.tabs[data-look=d] .tab:hover{background:var(--hover)}
+.tabs[data-look=d] .tab.active{background:color-mix(in srgb,var(--c) 13%,transparent);color:var(--c)}
+.tabs[data-look=d] .tab-cnt{position:absolute;top:3px;right:6px;padding:3px 6px}
+.page:has(>.tabs[data-look=d]) .toolbar{padding:2px 2px}
+.page:has(>.tabs[data-look=d]) .toolbar :is(.btn,.tbtn,.seg,input[type=search]):not(.primary,.accent,.on){border-radius:10px;border-color:transparent;background:var(--plan-soft)}
+.page:has(>.tabs[data-look=d]) .toolbar .tbtn.on{background:var(--accent-soft);color:var(--accent)}
