@@ -316,6 +316,12 @@ tr.sel td{background:var(--accent-soft)}
 .krev{font-size:var(--f-md);font-weight:700;border-radius:5px;padding:0 6px;background:var(--soon-soft);color:var(--soon)}
 .krev.rej{background:var(--late-soft);color:var(--late)}
 .att-list{display:flex;flex-wrap:wrap;gap:4px 12px}
+.att-rows{display:flex;flex-direction:column;gap:6px;min-width:0}
+.att-row{display:flex;gap:6px;align-items:center}
+.att-row select{flex:1;min-width:0}
+.att-del{width:30px;padding:2px 0;color:var(--muted);font-size:15px;line-height:1}
+.att-del:hover{color:#d9534f;border-color:rgba(217,83,79,.45);background:rgba(217,83,79,.08)}
+.att-add{align-self:flex-start;color:var(--accent);border-style:dashed}
 /* 큰 날짜 선택 달력 (components/DateInput.jsx) */
 .dinput{display:inline-flex;align-items:center;gap:2px;position:relative;vertical-align:middle}
 .dinput input[type=date]{width:auto}
