@@ -1,7 +1,8 @@
 @echo off
 chcp 65001 >nul
-REM 사내용 HTTPS 인증서 만들기 (브라우저 녹음은 https 주소에서만 동작)
-REM 관리자 권한으로 실행하세요. 서버 PC 이름과 IP 로 인증서를 만들고 data\https.pfx 로 저장한 뒤 .env 에 설정을 추가합니다.
+REM 사내용 HTTPS 인증서 만들기 (휴대폰 앱 설치·브라우저 녹음은 https 주소에서만 동작)
+REM 관리자 권한으로 실행하세요. 사내 루트 인증서 + 서버 인증서를 만들어 data 폴더에 저장하고 .env 에 설정을 추가합니다.
+REM 다시 실행하면 서버 인증서만 새로 만들고 루트 인증서는 그대로 씁니다 (휴대폰·PC 재설치 불필요).
 cd /d %~dp0
 net session >nul 2>&1
 if errorlevel 1 (
@@ -9,24 +10,11 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist data mkdir data
-set /p SRVIP=직원들이 접속할 서버 IP (예: 192.168.0.10, 모르면 Enter): 
-set PFXPW=%RANDOM%%RANDOM%%RANDOM%
-powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-  "$names = @($env:COMPUTERNAME, 'localhost'); if ($env:SRVIP) { $names += $env:SRVIP };" ^
-  "$c = New-SelfSignedCertificate -DnsName $names -CertStoreLocation Cert:\LocalMachine\My -NotAfter (Get-Date).AddYears(5) -FriendlyName 'RnD Schedule HTTPS';" ^
-  "$pw = ConvertTo-SecureString -String $env:PFXPW -Force -AsPlainText;" ^
-  "Export-PfxCertificate -Cert $c -FilePath data\https.pfx -Password $pw | Out-Null;" ^
-  "Export-Certificate -Cert $c -FilePath data\https-root.cer | Out-Null;" ^
-  "Import-Certificate -FilePath data\https-root.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null" || goto :err
->>.env echo.
->>.env echo # HTTPS (make-https-cert.bat 이 추가)
->>.env echo HTTPS_PFX=data/https.pfx
->>.env echo HTTPS_PASSPHRASE=%PFXPW%
+echo 이 PC 의 IP 주소는 자동으로 넣습니다. 그 밖에 직원이 쓰는 주소가 있으면 입력하세요 (없으면 Enter).
+set /p SRVIP=추가 IP: 
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\make-https-cert.ps1 -ExtraIp "%SRVIP%" || goto :err
 echo.
-echo 완료. 서버를 다시 시작하면 https://%COMPUTERNAME%:포트 로 접속합니다.
-echo 직원 PC 에서 "안전하지 않음" 경고 없이 쓰려면 data\https-root.cer 을
-echo 각 PC 에서 더블클릭 - 인증서 설치 - 로컬 컴퓨터 - "신뢰할 수 있는 루트 인증 기관" 에 넣으세요.
+echo 서버를 다시 시작하세요 (start-server.bat).
 pause
 goto :eof
 :err
