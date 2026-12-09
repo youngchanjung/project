@@ -1,5 +1,5 @@
 import { setDateHolidays } from '../components/DateInput.jsx';
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { NavLink, Routes, Route, Navigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { api } from '../api.js';
 import { useApp, rememberProject } from '../App.jsx';
@@ -53,6 +53,27 @@ export default function Project() {
   const loc = useLocation();
   // 휴대폰에서 탭 줄이 옆으로 넘칠 때 지금 탭이 보이게
   useEffect(() => { document.querySelector('.tabs .tab.active')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [loc.pathname, data ? 1 : 0]);
+
+  // 12/9: 탭 메뉴가 제목 줄 오른쪽에 다 들어가지 않으면 제목 아래 한 줄로 내려 여러 줄로 보여 줌 (옆으로 밀어야 보이는 탭이 없게)
+  const [stack, setStack] = useState(false);
+  const stackAt = useRef(0);
+  useLayoutEffect(() => {
+    const rib = document.querySelector('.phead.inhead .tabs.ribbon');
+    if (!rib) return;
+    let raf;
+    const check = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        if (!stackAt.current && rib.scrollWidth > rib.clientWidth + 2) { stackAt.current = window.innerWidth; setStack(true); }
+        else if (stackAt.current && window.innerWidth > stackAt.current + 40) { stackAt.current = 0; setStack(false); }
+      });
+    };
+    check();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(check) : null;
+    ro?.observe(rib);
+    window.addEventListener('resize', check);
+    return () => { cancelAnimationFrame(raf); ro?.disconnect(); window.removeEventListener('resize', check); };
+  });
 
   const reload = useCallback(() => api.get(`/projects/${id}/data`).then(setData).catch(e => setErr(e.message)), [id]);
   useEffect(() => { setData(null); setBaseSel(0); reload(); rememberProject(Number(id)); }, [reload]); // eslint-disable-line
@@ -129,7 +150,7 @@ export default function Project() {
   return (
     <Ctx.Provider value={ctx}>
       <main className="page">
-        <div className="phead inhead">
+        <div className={`phead inhead ${stack ? 'stack' : ''}`}>
           <span className="picon" style={{ background: cat.color }}>{(p.name || '?').slice(0, 1)}</span>
           <div className="ptitle">
             <h1 className="title"><span className="catbadge" style={{ '--c': cat.color }} title={tr(cat.desc)}>{cat.icon} {tr(cat.name)}</span>{p.name}{p.archived && <span className="badge b-보류" style={{ marginLeft: 8, verticalAlign: 3 }}>{tr('보관됨')}</span>}</h1>

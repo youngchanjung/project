@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import Bell from './components/Bell.jsx';
 import Icon from './components/Icon.jsx';
 import PageTip, { resetTips } from './components/PageTip.jsx';
@@ -13,10 +13,26 @@ import Admin from './pages/Admin.jsx';
 import Modal from './components/Modal.jsx';
 import { tr, LANGS, getLang, setLang } from './i18n.js';
 import { initContentTr, setContentTr, useContentTrState } from './contentTr.jsx';
+import { InstallModal, UpdateBar } from './components/InstallApp.jsx';
+import { clearApiCache, isStandalone } from './pwa.js';
 
 // 글씨 크기 (이 브라우저에 기억). 기본은 '크게' = 지금 크기
 const FONT_SIZES = [['0.8', '작게'], ['0.9', '보통'], ['1', '크게']];
-const applyFont = v => { document.documentElement.style.setProperty('--fs', v); };
+// 12/9: 화면 너비에 따라 글씨를 자동으로 줄임 (넓은 모니터 1700px 이상 = 지금 크기 그대로).
+// 실제 글씨 배율(--fs) = 고른 글씨 크기 × 화면 너비 배율. 창 크기를 바꾸거나 휴대폰을 돌리면 다시 계산
+const AUTO_STEPS = [[420, 0.76], [700, 0.82], [1000, 0.86], [1280, 0.9], [1700, 1]];
+export function autoScale(w = window.innerWidth) {
+  if (w <= AUTO_STEPS[0][0]) return AUTO_STEPS[0][1];
+  for (let i = 1; i < AUTO_STEPS.length; i++) {
+    const [w0, s0] = AUTO_STEPS[i - 1], [w1, s1] = AUTO_STEPS[i];
+    if (w <= w1) return +(s0 + (s1 - s0) * (w - w0) / (w1 - w0)).toFixed(3);
+  }
+  return 1;
+}
+let userFont = '1';
+const applyFont = v => { userFont = v; document.documentElement.style.setProperty('--fs', String(+(Number(v) * autoScale()).toFixed(3))); };
+let resizeT;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { applyFont(userFont); window.dispatchEvent(new Event('font-scale')); }, 120); });
 const savedFont = () => { try { const v = localStorage.getItem('font-scale'); if (FONT_SIZES.some(f => f[0] === v)) return v; } catch {} return '1'; };
 applyFont(savedFont());
 function FontSelect() {
@@ -38,8 +54,11 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState(null);
   const [tools, setTools] = useState(false);
   const [pwOpen, setPwOpen] = useState(false);
+  const [appOpen, setAppOpen] = useState(false);
   // 왼쪽 메뉴 펼침 (좁은 화면에서는 처음에 접어 둠)
-  const [side, setSide] = useState(() => { try { const v = localStorage.getItem('side-open'); if (v) return v === '1'; } catch {} return window.innerWidth > 1000; });
+  // 휴대폰처럼 좁은 화면에서는 메뉴가 화면을 덮으므로 항상 접힌 채로 시작하고, 다른 화면으로 가면 닫음
+  const narrow = () => window.innerWidth <= 1000;
+  const [side, setSide] = useState(() => { if (narrow()) return false; try { const v = localStorage.getItem('side-open'); if (v) return v === '1'; } catch {} return true; });
   const [lang, setLangState] = useState(getLang());
   // 화면 언어 바꾸기: 이 브라우저에 기억하고, 로그인한 경우 계정에도 저장
   const changeLang = useCallback(l => {
@@ -47,6 +66,27 @@ export default function App() {
     api.post('/auth/lang', { lang: l }).catch(() => {});
   }, []);
   const nav = useNavigate();
+  // 12/9: 위쪽 도구(글씨·언어·이름·비밀번호·로그아웃)가 한 줄에 다 안 들어가면 ⋯ 메뉴 안으로 접음
+  const [compact, setCompact] = useState(false);
+  const compactAt = useRef(0);
+  useLayoutEffect(() => {
+    let raf;
+    const check = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const items = [...document.querySelectorAll('.topbar .tb-tools > *')];
+        if (!items.length) return;
+        const wrapped = items.some(e => e.offsetTop > items[0].offsetTop + 8);
+        if (!compactAt.current && wrapped && window.innerWidth > 700) { compactAt.current = window.innerWidth; setCompact(true); }
+        else if (compactAt.current && window.innerWidth > compactAt.current + 40) { compactAt.current = 0; setCompact(false); }
+      });
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', check); };
+  });
+  const where = useLocation();
+  useEffect(() => { if (narrow()) setSide(false); }, [where.pathname]);
 
   const toast = useCallback(msg => { setToastMsg(msg); clearTimeout(window.__t); window.__t = setTimeout(() => setToastMsg(null), 3500); }, []);
   useEffect(() => {
@@ -67,8 +107,8 @@ export default function App() {
   if (user === undefined) return <div className="loading">{tr('불러오는 중…')}</div>;
   if (!user) return <Ctx.Provider value={{ user, setUser, toast, lang }}><AppBar><LangSelect lang={lang} onChange={changeLang} /></AppBar><Login /></Ctx.Provider>;
 
-  const logout = async () => { await api.post('/auth/logout'); setUser(null); nav('/'); };
-  const toggleSide = () => setSide(v => { const n = !v; try { localStorage.setItem('side-open', n ? '1' : '0'); } catch {} return n; });
+  const logout = async () => { await api.post('/auth/logout'); clearApiCache(); setUser(null); nav('/'); };
+  const toggleSide = () => setSide(v => { const n = !v; if (!narrow()) try { localStorage.setItem('side-open', n ? '1' : '0'); } catch {} return n; });
   return (
     <Ctx.Provider value={{ user, setUser, toast, lang }}>
       <AppBar />
@@ -88,22 +128,24 @@ export default function App() {
         </aside>
         {side && <div className="side-dim" onClick={toggleSide} />}
         <div className="maincol">
-          <header className="topbar">
+          <header className={`topbar ${compact ? 'compact' : ''}`}>
             {!side && <button className="iconbtn" onClick={toggleSide} title={tr('메뉴 펼치기')}>☰</button>}
             <div className="sp" />
             <span className="tbox-wrap" style={{ '--c': 'var(--c-amber)' }}><Bell /></span>
             {/* 휴대폰 화면에서는 아래 도구를 ⋯ 메뉴 안으로 접음 */}
             <button className="iconbtn tb-more" onClick={() => setTools(v => !v)} title={tr('메뉴')} aria-label={tr('메뉴')} aria-expanded={tools}>⋯</button>
             <div className={`tb-tools ${tools ? 'open' : ''}`} onClick={e => { if (e.target.closest('button')) setTools(false); }}>
-              <button className="tbox" style={{ '--c': 'var(--c-slate)' }} onClick={() => { resetTips(); toast(tr('화면 안내를 다시 보여 줍니다.')); }} title={tr('화면 안내 다시 보기')} aria-label={tr('화면 안내 다시 보기')}><Icon name="help" /></button>
+              <button className="tbox" style={{ '--c': 'var(--c-slate)' }} onClick={() => { resetTips(); toast(tr('화면 안내를 다시 보여 줍니다.')); }} title={tr('화면 안내 다시 보기')} aria-label={tr('화면 안내 다시 보기')}><Icon name="help" /><span className="tb-mt">{tr('화면 안내 다시 보기')}</span></button>
               <FontSelect />
               <LangSelect lang={lang} onChange={changeLang} />
               <ContentTrToggle />
               <span className="tbox me" style={{ '--c': 'var(--c-purple)' }}><span className="avatar" style={{ background: personColor(user.id) }}>{(user.name || '?').slice(0, 1)}</span>{user.name}{user.role === 'admin' ? ` (${tr('관리자')})` : ''}</span>
+              {!isStandalone() && <button className="tbox tb-app" style={{ '--c': 'var(--c-blue)' }} onClick={() => setAppOpen(true)} title={tr('휴대폰 앱 설치')}><Icon name="phone" /><span className="tb-mt">{tr('휴대폰 앱 설치')}</span></button>}
               <button className="tbox" style={{ '--c': 'var(--c-orange)' }} onClick={() => setPwOpen(true)}><Icon name="key" />{tr('비밀번호 변경')}</button>
               <button className="tbox" style={{ '--c': 'var(--c-red)' }} onClick={logout}><Icon name="logout" />{tr('로그아웃')}</button>
             </div>
           </header>
+          <InstallHint onOpen={() => setAppOpen(true)} />
           <PageTip />
           <Routes key={lang}>
             <Route path="/" element={<Home />} />
@@ -117,8 +159,25 @@ export default function App() {
         </div>
       </div>
       {pwOpen && <PasswordModal onClose={() => setPwOpen(false)} />}
+      {appOpen && <InstallModal onClose={() => setAppOpen(false)} />}
+      <UpdateBar />
       {toastMsg && <div className="toast">{toastMsg}</div>}
     </Ctx.Provider>
+  );
+}
+
+// 휴대폰으로 웹 주소에 들어왔을 때 한 번 보여 주는 '앱 설치' 안내 (닫으면 다시 안 보임)
+function InstallHint({ onOpen }) {
+  const [off, setOff] = useState(() => { try { return localStorage.getItem('pwa-hint-off') === '1'; } catch { return false; } });
+  if (off || isStandalone() || window.innerWidth > 700) return null;
+  const close = () => { setOff(true); try { localStorage.setItem('pwa-hint-off', '1'); } catch {} };
+  return (
+    <div className="pwa-hint">
+      <img src="/pwa-icon-192.png" alt="" width="36" height="36" />
+      <span className="t">{tr('홈 화면에 앱으로 설치해 쓰세요.')}</span>
+      <button className="btn sm primary" onClick={() => { close(); onOpen(); }}>{tr('설치 방법')}</button>
+      <button className="iconbtn" onClick={close} aria-label={tr('닫기')}>×</button>
+    </div>
   );
 }
 
@@ -202,7 +261,7 @@ function PasswordModal({ onClose }) {
 function AppBar({ children }) {
   return (
     <div className="appbar">
-      <NavLink to="/" className="appbar-t"><picture className="appbar-logo"><source srcSet="/integra-logo-white.png" media="(prefers-color-scheme: dark)" /><img src="/integra-logo-navy.png" alt="Integra" /></picture>Integra Schedule Management</NavLink>
+      <NavLink to="/" className="appbar-t"><picture className="appbar-logo"><source srcSet="/integra-logo-white.png" media="(prefers-color-scheme: dark)" /><img src="/integra-logo-navy.png" alt="Integra" /></picture><span className="appbar-name"><span className="ab-brand">Integra </span>Schedule Management</span></NavLink>
       <div className="sp" />{children}
     </div>
   );

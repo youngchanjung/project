@@ -30,11 +30,11 @@ export default function useFillHeight(min = 420, deps = []) {
       });
     };
     measure();
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', measure); window.addEventListener('font-scale', measure);
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     // 위쪽 내용(제목·탭·도구 줄)의 높이 변화도 반영
     if (ro) { ro.observe(document.body); if (el.parentElement) ro.observe(el.parentElement); }
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', measure); ro?.disconnect(); };
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', measure); window.removeEventListener('font-scale', measure); ro?.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return [ref, h, unit];

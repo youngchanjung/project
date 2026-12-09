@@ -780,3 +780,69 @@ main.page:has(.calfill){padding-bottom:16px}
   .phead.inhead{flex-wrap:wrap}
   .phead.inhead .tabs.ribbon{order:9;flex:1 0 100%}
 }
+
+/* ===== 휴대폰 앱(PWA) 12/9: 설치 안내·새 버전 알림·휴대폰 화면 다듬기 ===== */
+.tb-mt{display:none}
+.pwa-hint{display:flex;align-items:center;gap:8px;margin:10px 10px 0;padding:8px 10px;background:var(--panel);border:1px solid color-mix(in srgb,var(--c-blue) 35%,transparent);border-radius:12px;font-size:var(--f-sm)}
+.pwa-hint img{border-radius:8px;flex:none}
+.pwa-hint .t{flex:1;min-width:0}
+.pwa-update{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:85;display:flex;align-items:center;gap:10px;background:var(--panel);color:var(--text);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.18);border-radius:12px;padding:8px 10px 8px 14px;font-size:var(--f-sm);white-space:nowrap}
+.pwa-guide{display:flex;flex-direction:column;gap:12px}
+.pwa-one{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.pwa-one img{border-radius:10px;flex:none}
+.pwa-one>div{flex:1;min-width:0}
+.pwa-ok{color:var(--done,#16a34a);font-weight:700}
+.pwa-warn{background:var(--late-soft);color:var(--text);border-radius:10px;padding:10px 12px;font-size:var(--f-sm);line-height:1.5}
+.pwa-tabs{align-self:flex-start}
+.pwa-steps{margin:0;padding-left:20px;line-height:1.8}
+
+@media(max-width:1000px){
+  /* 왼쪽 메뉴: 화면 위를 덮는 서랍으로 (바탕이 비치지 않게) */
+  .side,html .side{position:fixed;left:0;top:0;bottom:0;height:auto;max-height:none;z-index:70;background:var(--bg);box-shadow:0 0 30px rgba(0,0,0,.25);padding-top:env(safe-area-inset-top)}
+  .side-dim{z-index:65}
+}
+@media(max-width:700px){
+  /* 맨 위 제목 줄: 로고에 Integra 가 있으므로 글자는 Schedule Management 만 */
+  .appbar,html .appbar{min-height:56px;padding:8px 12px}
+  .appbar-t{font-size:var(--f-md,1rem)}
+  .ab-brand{display:none}
+  /* ⋯ 메뉴 안에서는 아이콘 옆에 이름도 보이게 */
+  .tb-tools.open .tb-mt{display:inline}
+  .tb-tools.open .tbox{gap:8px}
+  /* 프로젝트 제목 줄: 제목은 한 줄(넘치면 …), 버튼은 작게, 메뉴는 아래 줄에서 옆으로 밀기 */
+  .phead.inhead{gap:6px 8px;margin-bottom:8px}
+  .phead.inhead .ptitle{flex:1 1 0;min-width:0;max-width:none}
+  .phead.inhead h1.title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+  .phead.inhead>.btn{padding:5px 9px}
+  .tabs.ribbon{border-radius:12px;padding:3px 4px}
+  .tabs.ribbon .tab{padding:8px 9px}
+}
+@media(max-width:1000px){.modal{z-index:80}}
+.pwa-hint .t{word-break:keep-all}
+/* 12/9 화면 너비별 자동 글씨 크기와 함께: 휴대폰에서 입력칸 글씨가 16px 보다 작으면 아이폰이 화면을 확대하므로 최소 16px */
+@media(max-width:700px){input,select,textarea{font-size:max(16px,var(--f-sm))}}
+/* 12/9 탭 메뉴가 제목 줄에 다 안 들어가면(.stack) 제목 아래 줄로 내려 여러 줄로 감쌈 — 옆으로 밀어야 보이는 탭이 없게 */
+.phead.inhead.stack{flex-wrap:wrap}
+.phead.inhead.stack .ptitle{flex:1 1 0;min-width:0;max-width:none}
+.phead.inhead.stack .tabs.ribbon{order:9;flex:1 0 100%;flex-wrap:wrap;overflow:visible;row-gap:2px}
+/* 휴대폰: 탭을 아이콘 위·이름 아래인 칸으로 바꿔 한 화면에 모두 보이게 (6칸씩 줄바꿈) */
+@media(max-width:760px){
+  .tabs.ribbon,.phead.inhead.stack .tabs.ribbon{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:2px;overflow:visible;padding:4px}
+  .tabs.ribbon .tab-grp{display:none}
+  .tabs.ribbon .tab{flex-direction:column;justify-content:center;gap:2px;padding:6px 2px;font-size:var(--f-xs);line-height:1.2;min-width:0;position:relative}
+  .tabs.ribbon .tab-t{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tabs.ribbon .tab-icn{width:20px;height:20px}
+  .tabs.ribbon .tab-cnt{position:absolute;top:2px;right:4px;margin:0;padding:2px 5px}
+}
+/* 12/9 칸반 열 최소 너비도 글씨 배율에 맞춰 줄임 (좁은 노트북에서 옆으로 밀어야 하는 열 줄이기) */
+.kcol{flex-basis:calc(250px*var(--fs))}
+@media(max-width:1440px){th,td{padding:5px 6px}td{font-size:var(--f-sm)}}
+@media(max-width:700px){.kcol{flex-basis:82vw}}
+/* 12/9 위쪽 도구가 한 줄을 넘으면(.compact) 휴대폰처럼 ⋯ 메뉴 안으로 접음 */
+.topbar.compact{flex-wrap:nowrap}
+.topbar.compact .tb-more{display:inline-block}
+.topbar.compact .tb-tools{display:none}
+.topbar.compact .tb-tools.open{display:flex;flex-direction:column;align-items:stretch;gap:8px;position:absolute;top:100%;right:12px;left:auto;width:320px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.12);padding:10px 12px}
+.topbar.compact .tb-tools.open .tbox{width:100%;justify-content:flex-start;gap:8px}
+.topbar.compact .tb-tools.open .tb-mt{display:inline}
+@media(min-width:1001px){.tabs.ribbon .tab{padding:7px 5px}}
