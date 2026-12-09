@@ -1202,5 +1202,9 @@
   "휴일 달력": "Holiday calendar",
   "휴일 달력 국가는 {0} 중에서 고르세요.": "Choose the holiday calendar country from {0}.",
   "휴일 달력 국가를 고르세요.": "Choose a holiday calendar country.",
-  "음성인식 응답이 너무 오래 걸려 중단했습니다.": "Speech recognition took too long to respond and was stopped."
+  "음성인식 응답이 너무 오래 걸려 중단했습니다.": "Speech recognition took too long to respond and was stopped.",
+  "(참석자 선택)": "(Select attendee)",
+  "(참여하지 않는 사용자)": "(Not a project member)",
+  "참석자 빼기": "Remove attendee",
+  "+ 참석자 추가": "+ Add attendee"
 }

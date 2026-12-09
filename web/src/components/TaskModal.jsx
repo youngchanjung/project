@@ -40,6 +40,13 @@ export default function TaskModal({ id, preset, onClose }) {
   const [det, setDet] = useState(() => { try { const v = localStorage.getItem(detKey); if (v) return v === '1'; } catch {} return isCons; });
   const toggleDet = () => setDet(v => { try { localStorage.setItem(detKey, v ? '0' : '1'); } catch {} return !v; });
   const [newChecks, setNewChecks] = useState([]); // 새 할 일: 저장할 때 함께 등록
+  // 회의 참석자: 주관처럼 드롭다운으로 한 명씩 고르고, 줄을 더하거나 지울 수 있게 ('' = 아직 고르지 않은 줄)
+  const [attRows, setAttRows] = useState(() => { const ids = attendeeIds(f); return ids.length ? ids : ['']; });
+  const setAtt = rows => {
+    setAttRows(rows);
+    const ids = [...new Set(rows.map(Number).filter(Boolean))];
+    setF(x => ({ ...x, attendees: ids.join(',') }));
+  };
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('info');
@@ -112,11 +119,25 @@ export default function TaskModal({ id, preset, onClose }) {
               <div><label className="small"><input type="checkbox" checked={!!f.teams_meeting} onChange={set('teams_meeting')} /> {tr('Teams 회의 만들기')}</label>
                 <div className="small muted">{tr('저장하면 담당자 Outlook 달력에 회의가 등록되고 참석자에게 초대 메일이 갑니다. Teams 회의를 켜면 링크가 자동으로 채워집니다.')}</div></div></>}
             <label>{tr('참석자')}</label>
-            <div className="att-list">{members.map(m => (
-              <label key={m.id} className="small"><input type="checkbox" checked={attendeeIds(f).includes(m.id)} onChange={e => {
-                const ids = new Set(attendeeIds(f)); e.target.checked ? ids.add(m.id) : ids.delete(m.id); setF({ ...f, attendees: [...ids].join(',') });
-              }} /> {m.name}</label>))}
-              {!members.length && <span className="small">{tr('프로젝트 참여자가 없습니다.')}</span>}</div>
+            <div className="att-rows">
+              {attRows.map((v, i) => {
+                const taken = new Set(attRows.filter((_, j) => j !== i).map(Number));
+                const gone = v && !members.some(m => m.id === Number(v));
+                return (
+                  <div key={i} className="att-row">
+                    <select value={v} disabled={!editable} onChange={e => setAtt(attRows.map((x, j) => j === i ? (e.target.value ? Number(e.target.value) : '') : x))}>
+                      <option value="">{tr('(참석자 선택)')}</option>
+                      {gone && <option value={v}>{tr('(참여하지 않는 사용자)')}</option>}
+                      {members.filter(m => !taken.has(m.id)).map(m => <option key={m.id} value={m.id}>{m.name}</option>)}
+                    </select>
+                    {editable && <button type="button" className="btn sm att-del" title={tr('참석자 빼기')} aria-label={tr('참석자 빼기')}
+                      onClick={() => { const r = attRows.filter((_, j) => j !== i); setAtt(r.length ? r : ['']); }}>×</button>}
+                  </div>);
+              })}
+              {editable && members.length > attRows.filter(Boolean).length && (
+                <button type="button" className="btn sm att-add" onClick={() => setAttRows([...attRows, ''])}>{tr('+ 참석자 추가')}</button>)}
+              {!members.length && <span className="small">{tr('프로젝트 참여자가 없습니다.')}</span>}
+            </div>
             <div className="full small">{tr('참석자에게 프로그램 알림(🔔)이 갑니다. Teams 회의 자동 생성은 M365 연동(3단계)에서 추가됩니다.')}</div>
           </>}
           <label>{tr(isMeeting ? '주관' : '담당자')}</label><select value={f.assignee_id} onChange={set('assignee_id')}><option value="">{tr('(지정 안 함)')}</option>{members.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
