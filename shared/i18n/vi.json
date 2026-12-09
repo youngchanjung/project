@@ -1143,6 +1143,7 @@
   "현재 기준 일정": "Kế hoạch gốc hiện tại",
   "현재 비밀번호": "Mật khẩu hiện tại",
   "현재 비밀번호가 맞지 않습니다.": "Mật khẩu hiện tại không đúng.",
+  "협업": "Cộng tác",
   "현황": "Trạng thái",
   "현황:": "Trạng thái:",
   "현황은 {0} 중 하나입니다.": "Trạng thái phải là một trong {0}.",
@@ -1201,5 +1202,9 @@
   "휴일 달력": "Lịch ngày lễ",
   "휴일 달력 국가는 {0} 중에서 고르세요.": "Hãy chọn quốc gia lịch ngày lễ trong số {0}.",
   "휴일 달력 국가를 고르세요.": "Hãy chọn quốc gia lịch ngày lễ.",
-  "음성인식 응답이 너무 오래 걸려 중단했습니다.": "Nhận dạng giọng nói phản hồi quá lâu nên đã bị dừng."
+  "음성인식 응답이 너무 오래 걸려 중단했습니다.": "Nhận dạng giọng nói phản hồi quá lâu nên đã bị dừng.",
+  "(참석자 선택)": "(Chọn người tham dự)",
+  "(참여하지 않는 사용자)": "(Không phải thành viên dự án)",
+  "참석자 빼기": "Xóa người tham dự",
+  "+ 참석자 추가": "+ Thêm người tham dự"
 }

@@ -23,6 +23,15 @@ import Photos from '../views/Photos.jsx';
 import TaskModal from '../components/TaskModal.jsx';
 import IssueModal from '../components/IssueModal.jsx';
 import { tr } from '../i18n.js';
+import Icon from '../components/Icon.jsx';
+
+// 탭 아이콘·색·묶음 (12/9 메뉴 디자인 D안: 묶음 리본)
+const TAB_META = {
+  gantt: ['gantt', 'blue', 'plan'], lookahead: ['eye', 'teal', 'plan'], tasks: ['list', 'slate', 'plan'], calendar: ['calendar', 'green', 'plan'], schedule: ['calendar', 'green', 'plan'], plan: ['calusers', 'teal', 'plan'],
+  progress: ['edit', 'orange', 'track'], scurve: ['trend', 'purple', 'track'], dashboard: ['grid', 'blue', 'track'], photos: ['camera', 'amber', 'track'], workload: ['users', 'purple', 'track'],
+  issues: ['alert', 'red', 'collab'], board: ['kanban', 'pink', 'collab'], meetings: ['mic', 'teal', 'collab'], settings: ['settings', 'slate', 'set']
+};
+const GROUP_NAME = { plan: '일정', track: '현황', collab: '협업', set: '' };
 
 const Ctx = createContext(null);
 export const useProject = () => useContext(Ctx);
@@ -114,8 +123,19 @@ export default function Project() {
           {can() && !user.external && <button className="btn" onClick={() => ctx.openIssue(null)}>{tr('+ 이슈')}</button>}
           {can() && !user.external && <button className="btn primary" onClick={() => ctx.openTask(null)}>{tr(isCons ? '+ 작업' : '+ 할 일')}</button>}
         </div>
-        <nav className="tabs">
-          {tabs.map(([k, n]) => <NavLink key={k} to={`/projects/${id}/${k}`} end={k !== 'meetings'} className="tab">{n}</NavLink>)}
+        <nav className="tabs ribbon">
+          {['plan', 'track', 'collab', 'set'].flatMap(g => tabs.filter(([k]) => (TAB_META[k]?.[2] || 'set') === g)).map(([k, n], i, arr) => {
+            const [ic, c, g] = TAB_META[k] || ['grid', 'slate', 'set'];
+            const first = i === 0 || (TAB_META[arr[i - 1][0]]?.[2] || 'set') !== g;
+            const label = k === 'issues' ? tr('이슈') : n;
+            const cnt = k === 'issues' ? data.issues.filter(x => x.status !== '해결완료').length : null;
+            return [
+              first && <span key={'g' + g} className={`tab-grp g-${g}`}>{GROUP_NAME[g] && tr(GROUP_NAME[g])}</span>,
+              <NavLink key={k} to={`/projects/${id}/${k}`} end={k !== 'meetings'} className={`tab t-${k}`} style={{ '--c': `var(--c-${c})` }}>
+                <Icon name={ic} className="icn tab-icn" /><span className="tab-t">{label}</span>{cnt != null && cnt > 0 && <b className="tab-cnt" title={n}>{cnt}</b>}
+              </NavLink>
+            ];
+          })}
         </nav>
         <Routes>
           <Route index element={<Navigate to={`/projects/${id}/${cat.view}${location.search}`} replace />} />

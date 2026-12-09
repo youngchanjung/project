@@ -316,6 +316,12 @@ tr.sel td{background:var(--accent-soft)}
 .krev{font-size:var(--f-md);font-weight:700;border-radius:5px;padding:0 6px;background:var(--soon-soft);color:var(--soon)}
 .krev.rej{background:var(--late-soft);color:var(--late)}
 .att-list{display:flex;flex-wrap:wrap;gap:4px 12px}
+.att-rows{display:flex;flex-direction:column;gap:6px;min-width:0}
+.att-row{display:flex;gap:6px;align-items:center}
+.att-row select{flex:1;min-width:0}
+.att-del{width:30px;padding:2px 0;color:var(--muted);font-size:15px;line-height:1}
+.att-del:hover{color:#d9534f;border-color:rgba(217,83,79,.45);background:rgba(217,83,79,.08)}
+.att-add{align-self:flex-start;color:var(--accent);border-style:dashed}
 /* 큰 날짜 선택 달력 (components/DateInput.jsx) */
 .dinput{display:inline-flex;align-items:center;gap:2px;position:relative;vertical-align:middle}
 .dinput input[type=date]{width:auto}
@@ -751,3 +757,26 @@ main.page:has(.calfill){padding-bottom:16px}
 .cal.calfill .day{min-height:0;overflow:hidden}
 .cal.calfill .day .more{cursor:pointer;color:var(--accent);margin-top:2px}
 .week2.calfill{align-content:stretch}
+
+/* ===== 프로젝트 탭 메뉴: 묶음 리본 (12/9 D안) — 일정·현황·협업 묶음, 아이콘 위·글자 아래, 탭마다 색(--c) ===== */
+.tabs.ribbon{display:flex;flex-wrap:wrap;gap:4px;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 8px;margin-bottom:12px;box-shadow:0 1px 3px rgba(20,30,50,.05)}
+.tabs.ribbon .tab-grp{display:flex;align-items:center;writing-mode:vertical-rl;font-size:var(--f-xs);font-weight:700;color:var(--muted);padding:0 4px 0 10px;margin-left:6px;border-left:1px solid var(--line);letter-spacing:.1em}
+.tabs.ribbon .tab-grp:first-child{border-left:0;margin-left:0;padding-left:2px}
+.tabs.ribbon .tab-grp.g-set{margin-left:auto;padding:0;border:0}
+.tabs.ribbon .tab{display:inline-flex;flex-direction:column;align-items:center;gap:3px;padding:7px 12px 6px;border:0;margin:0;border-radius:12px;font-size:var(--f-sm);min-width:76px;position:relative;color:var(--muted)}
+.tabs.ribbon .tab-icn{width:26px;height:26px;color:var(--c);flex:none}
+.tabs.ribbon .tab:hover{background:var(--hover);color:var(--text)}
+.tabs.ribbon .tab.active{background:color-mix(in srgb,var(--c) 13%,transparent);color:var(--c)}
+.tab-cnt{position:absolute;top:3px;right:6px;font-size:var(--f-xs);font-weight:700;line-height:1;padding:3px 6px;border-radius:999px;background:var(--late-soft);color:var(--late)}
+/* 탭 아래 도구줄: 테두리 없는 연한 버튼 */
+.page:has(>.tabs.ribbon) .toolbar{padding:2px}
+.page:has(>.tabs.ribbon) .toolbar :is(.btn,.tbtn,.seg,input[type=search]):not(.primary,.accent,.on){border-radius:10px;border-color:transparent;background:var(--plan-soft)}
+.page:has(>.tabs.ribbon) .toolbar .tbtn.on{background:var(--accent-soft);color:var(--accent)}
+@media (max-width:760px){
+  .tabs.ribbon{flex-wrap:nowrap;overflow-x:auto}
+  .tabs.ribbon .tab{min-width:64px;padding:6px 8px}
+  .tabs.ribbon .tab-grp{display:none}
+}
+/* 영어·베트남어는 묶음 이름이 길어 세로로 세우지 않고 구분선만 */
+html:not([lang=ko]) .tabs.ribbon .tab-grp{font-size:0;padding:0;margin-left:4px;width:1px}
+html:not([lang=ko]) .tabs.ribbon .tab-grp:first-child{display:none}
