@@ -780,3 +780,26 @@ main.page:has(.calfill){padding-bottom:16px}
 /* 영어·베트남어는 묶음 이름이 길어 세로로 세우지 않고 구분선만 */
 html:not([lang=ko]) .tabs.ribbon .tab-grp{font-size:0;padding:0;margin-left:4px;width:1px}
 html:not([lang=ko]) .tabs.ribbon .tab-grp:first-child{display:none}
+
+/* ===== 메뉴를 제목 줄로 (12/9 시안, localStorage head-look = 1|2|3) ===== */
+.phead.inhead{flex-wrap:nowrap;align-items:center;margin-bottom:12px}
+.phead.inhead .ptitle{flex:none;max-width:260px}
+.phead.inhead .ptitle .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phead.inhead .tabs.ribbon{flex:1;min-width:0;margin:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.phead.inhead .tabs.ribbon .tab{flex:none}
+/* 1. 리본을 제목 옆에 (작게) */
+.phead.hl-1 .tabs.ribbon .tab{min-width:62px;padding:5px 8px 4px;gap:2px}
+.phead.hl-1 .tabs.ribbon .tab-icn{width:22px;height:22px}
+/* 2. 제목과 메뉴를 한 장 카드로 */
+.phead.hl-2{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 12px;box-shadow:0 1px 3px rgba(20,30,50,.05)}
+.phead.hl-2 .tabs.ribbon{background:none;border:0;box-shadow:none;padding:0 0 0 10px;border-left:1px solid var(--line);border-radius:0}
+.phead.hl-2 .tabs.ribbon .tab{min-width:62px;padding:5px 8px 4px;gap:2px}
+.phead.hl-2 .tabs.ribbon .tab-icn{width:22px;height:22px}
+/* 3. 가로 한 줄 (아이콘 옆 글자, 묶음은 구분선만) */
+.phead.hl-3 .tabs.ribbon{padding:4px 6px;border-radius:14px}
+.phead.hl-3 .tabs.ribbon .tab{flex-direction:row;gap:4px;min-width:0;padding:7px 7px}
+.phead.hl-3 .tabs.ribbon .tab-icn{width:18px;height:18px}
+.phead.hl-3 .tabs.ribbon .tab-grp{font-size:0;padding:0;margin:4px 2px;width:1px;writing-mode:initial}
+.phead.hl-3 .tabs.ribbon .tab-grp:first-child{display:none}
+.phead.hl-3 .tabs.ribbon .tab-grp.g-set{margin-left:auto;width:0;border:0}
+.phead.hl-3 .tab-cnt{position:static;margin-left:2px}

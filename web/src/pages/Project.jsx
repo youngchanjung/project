@@ -31,6 +31,7 @@ const TAB_META = {
   progress: ['edit', 'orange', 'track'], scurve: ['trend', 'purple', 'track'], dashboard: ['grid', 'blue', 'track'], photos: ['camera', 'amber', 'track'], workload: ['users', 'purple', 'track'],
   issues: ['alert', 'red', 'collab'], board: ['kanban', 'pink', 'collab'], meetings: ['mic', 'teal', 'collab'], settings: ['settings', 'slate', 'set']
 };
+const HEAD_LOOK = (typeof localStorage !== 'undefined' && localStorage.getItem('head-look')) || '';
 const GROUP_NAME = { plan: '일정', track: '현황', collab: '협업', set: '' };
 
 const Ctx = createContext(null);
@@ -109,34 +110,38 @@ export default function Project() {
   const EXT_TABS = ['board', 'tasks', 'calendar', 'gantt', 'workload'];
   const tabs = cat.tabs.filter(k => !user.external || EXT_TABS.includes(k)).map(k => [k, NAMES[k]]);
 
+  const menu = (
+    <nav className="tabs ribbon">
+      {['plan', 'track', 'collab', 'set'].flatMap(g => tabs.filter(([k]) => (TAB_META[k]?.[2] || 'set') === g)).map(([k, n], i, arr) => {
+        const [ic, c, g] = TAB_META[k] || ['grid', 'slate', 'set'];
+        const first = i === 0 || (TAB_META[arr[i - 1][0]]?.[2] || 'set') !== g;
+        const label = k === 'issues' ? tr('이슈') : n;
+        const cnt = k === 'issues' ? data.issues.filter(x => x.status !== '해결완료').length : null;
+        return [
+          first && <span key={'g' + g} className={`tab-grp g-${g}`}>{GROUP_NAME[g] && tr(GROUP_NAME[g])}</span>,
+          <NavLink key={k} to={`/projects/${id}/${k}`} end={k !== 'meetings'} className={`tab t-${k}`} style={{ '--c': `var(--c-${c})` }}>
+            <Icon name={ic} className="icn tab-icn" /><span className="tab-t">{label}</span>{cnt != null && cnt > 0 && <b className="tab-cnt" title={n}>{cnt}</b>}
+          </NavLink>
+        ];
+      })}
+    </nav>
+  );
+
   return (
     <Ctx.Provider value={ctx}>
       <main className="page">
-        <div className="phead">
+        <div className={`phead${HEAD_LOOK ? ' inhead hl-' + HEAD_LOOK : ''}`}>
           <span className="picon" style={{ background: cat.color }}>{(p.name || '?').slice(0, 1)}</span>
           <div className="ptitle">
             <h1 className="title"><span className="catbadge" style={{ '--c': cat.color }} title={tr(cat.desc)}>{cat.icon} {tr(cat.name)}</span>{p.name}{p.archived && <span className="badge b-보류" style={{ marginLeft: 8, verticalAlign: 3 }}>{tr('보관됨')}</span>}</h1>
             <span className="small">{[p.code, p.client, `${tr('내 역할')}: ${tr(ROLE_NAME[role])}`, tr(p.day_basis === 'calendar' ? '달력일 기준' : '근무일 기준')].filter(Boolean).join(' · ')}</span>
           </div>
-          <div className="sp" />
+          {HEAD_LOOK ? menu : <div className="sp" />}
           {user.external && <span className="badge b-보류" title={tr('참여 프로젝트에서 내가 맡은 카드만 보입니다.')}>{tr('외부 협력자')}</span>}
           {can() && !user.external && <button className="btn" onClick={() => ctx.openIssue(null)}>{tr('+ 이슈')}</button>}
           {can() && !user.external && <button className="btn primary" onClick={() => ctx.openTask(null)}>{tr(isCons ? '+ 작업' : '+ 할 일')}</button>}
         </div>
-        <nav className="tabs ribbon">
-          {['plan', 'track', 'collab', 'set'].flatMap(g => tabs.filter(([k]) => (TAB_META[k]?.[2] || 'set') === g)).map(([k, n], i, arr) => {
-            const [ic, c, g] = TAB_META[k] || ['grid', 'slate', 'set'];
-            const first = i === 0 || (TAB_META[arr[i - 1][0]]?.[2] || 'set') !== g;
-            const label = k === 'issues' ? tr('이슈') : n;
-            const cnt = k === 'issues' ? data.issues.filter(x => x.status !== '해결완료').length : null;
-            return [
-              first && <span key={'g' + g} className={`tab-grp g-${g}`}>{GROUP_NAME[g] && tr(GROUP_NAME[g])}</span>,
-              <NavLink key={k} to={`/projects/${id}/${k}`} end={k !== 'meetings'} className={`tab t-${k}`} style={{ '--c': `var(--c-${c})` }}>
-                <Icon name={ic} className="icn tab-icn" /><span className="tab-t">{label}</span>{cnt != null && cnt > 0 && <b className="tab-cnt" title={n}>{cnt}</b>}
-              </NavLink>
-            ];
-          })}
-        </nav>
+        {!HEAD_LOOK && menu}
         <Routes>
           <Route index element={<Navigate to={`/projects/${id}/${cat.view}${location.search}`} replace />} />
           <Route path="dashboard" element={<><FilterBar /><Dashboard /></>} />
