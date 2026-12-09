@@ -25,13 +25,12 @@ import IssueModal from '../components/IssueModal.jsx';
 import { tr } from '../i18n.js';
 import Icon from '../components/Icon.jsx';
 
-// 탭 아이콘·색·묶음 (12/9 메뉴 디자인 D안: 묶음 리본)
+// 탭 아이콘·색·묶음 (12/9 메뉴 디자인: 제목 줄 오른쪽 가로 한 줄)
 const TAB_META = {
   gantt: ['gantt', 'blue', 'plan'], lookahead: ['eye', 'teal', 'plan'], tasks: ['list', 'slate', 'plan'], calendar: ['calendar', 'green', 'plan'], schedule: ['calendar', 'green', 'plan'], plan: ['calusers', 'teal', 'plan'],
   progress: ['edit', 'orange', 'track'], scurve: ['trend', 'purple', 'track'], dashboard: ['grid', 'blue', 'track'], photos: ['camera', 'amber', 'track'], workload: ['users', 'purple', 'track'],
   issues: ['alert', 'red', 'collab'], board: ['kanban', 'pink', 'collab'], meetings: ['mic', 'teal', 'collab'], settings: ['settings', 'slate', 'set']
 };
-const HEAD_LOOK = (typeof localStorage !== 'undefined' && localStorage.getItem('head-look')) || '';
 const GROUP_NAME = { plan: '일정', track: '현황', collab: '협업', set: '' };
 
 const Ctx = createContext(null);
@@ -118,7 +117,7 @@ export default function Project() {
         const label = k === 'issues' ? tr('이슈') : n;
         const cnt = k === 'issues' ? data.issues.filter(x => x.status !== '해결완료').length : null;
         return [
-          first && <span key={'g' + g} className={`tab-grp g-${g}`}>{GROUP_NAME[g] && tr(GROUP_NAME[g])}</span>,
+          first && <span key={'g' + g} className={`tab-grp g-${g}`} title={GROUP_NAME[g] ? tr(GROUP_NAME[g]) : undefined} />,
           <NavLink key={k} to={`/projects/${id}/${k}`} end={k !== 'meetings'} className={`tab t-${k}`} style={{ '--c': `var(--c-${c})` }}>
             <Icon name={ic} className="icn tab-icn" /><span className="tab-t">{label}</span>{cnt != null && cnt > 0 && <b className="tab-cnt" title={n}>{cnt}</b>}
           </NavLink>
@@ -130,18 +129,17 @@ export default function Project() {
   return (
     <Ctx.Provider value={ctx}>
       <main className="page">
-        <div className={`phead${HEAD_LOOK ? ' inhead hl-' + HEAD_LOOK : ''}`}>
+        <div className="phead inhead">
           <span className="picon" style={{ background: cat.color }}>{(p.name || '?').slice(0, 1)}</span>
           <div className="ptitle">
             <h1 className="title"><span className="catbadge" style={{ '--c': cat.color }} title={tr(cat.desc)}>{cat.icon} {tr(cat.name)}</span>{p.name}{p.archived && <span className="badge b-보류" style={{ marginLeft: 8, verticalAlign: 3 }}>{tr('보관됨')}</span>}</h1>
             <span className="small">{[p.code, p.client, `${tr('내 역할')}: ${tr(ROLE_NAME[role])}`, tr(p.day_basis === 'calendar' ? '달력일 기준' : '근무일 기준')].filter(Boolean).join(' · ')}</span>
           </div>
-          {HEAD_LOOK ? menu : <div className="sp" />}
+          {menu}
           {user.external && <span className="badge b-보류" title={tr('참여 프로젝트에서 내가 맡은 카드만 보입니다.')}>{tr('외부 협력자')}</span>}
           {can() && !user.external && <button className="btn" onClick={() => ctx.openIssue(null)}>{tr('+ 이슈')}</button>}
           {can() && !user.external && <button className="btn primary" onClick={() => ctx.openTask(null)}>{tr(isCons ? '+ 작업' : '+ 할 일')}</button>}
         </div>
-        {!HEAD_LOOK && menu}
         <Routes>
           <Route index element={<Navigate to={`/projects/${id}/${cat.view}${location.search}`} replace />} />
           <Route path="dashboard" element={<><FilterBar /><Dashboard /></>} />
