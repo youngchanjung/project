@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import Bell from './components/Bell.jsx';
 import Icon from './components/Icon.jsx';
 import PageTip, { resetTips } from './components/PageTip.jsx';
@@ -18,7 +18,21 @@ import { clearApiCache, isStandalone } from './pwa.js';
 
 // 글씨 크기 (이 브라우저에 기억). 기본은 '크게' = 지금 크기
 const FONT_SIZES = [['0.8', '작게'], ['0.9', '보통'], ['1', '크게']];
-const applyFont = v => { document.documentElement.style.setProperty('--fs', v); };
+// 12/9: 화면 너비에 따라 글씨를 자동으로 줄임 (넓은 모니터 1700px 이상 = 지금 크기 그대로).
+// 실제 글씨 배율(--fs) = 고른 글씨 크기 × 화면 너비 배율. 창 크기를 바꾸거나 휴대폰을 돌리면 다시 계산
+const AUTO_STEPS = [[420, 0.76], [700, 0.82], [1000, 0.86], [1280, 0.9], [1700, 1]];
+export function autoScale(w = window.innerWidth) {
+  if (w <= AUTO_STEPS[0][0]) return AUTO_STEPS[0][1];
+  for (let i = 1; i < AUTO_STEPS.length; i++) {
+    const [w0, s0] = AUTO_STEPS[i - 1], [w1, s1] = AUTO_STEPS[i];
+    if (w <= w1) return +(s0 + (s1 - s0) * (w - w0) / (w1 - w0)).toFixed(3);
+  }
+  return 1;
+}
+let userFont = '1';
+const applyFont = v => { userFont = v; document.documentElement.style.setProperty('--fs', String(+(Number(v) * autoScale()).toFixed(3))); };
+let resizeT;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { applyFont(userFont); window.dispatchEvent(new Event('font-scale')); }, 120); });
 const savedFont = () => { try { const v = localStorage.getItem('font-scale'); if (FONT_SIZES.some(f => f[0] === v)) return v; } catch {} return '1'; };
 applyFont(savedFont());
 function FontSelect() {
@@ -52,6 +66,25 @@ export default function App() {
     api.post('/auth/lang', { lang: l }).catch(() => {});
   }, []);
   const nav = useNavigate();
+  // 12/9: 위쪽 도구(글씨·언어·이름·비밀번호·로그아웃)가 한 줄에 다 안 들어가면 ⋯ 메뉴 안으로 접음
+  const [compact, setCompact] = useState(false);
+  const compactAt = useRef(0);
+  useLayoutEffect(() => {
+    let raf;
+    const check = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const items = [...document.querySelectorAll('.topbar .tb-tools > *')];
+        if (!items.length) return;
+        const wrapped = items.some(e => e.offsetTop > items[0].offsetTop + 8);
+        if (!compactAt.current && wrapped && window.innerWidth > 700) { compactAt.current = window.innerWidth; setCompact(true); }
+        else if (compactAt.current && window.innerWidth > compactAt.current + 40) { compactAt.current = 0; setCompact(false); }
+      });
+    };
+    check();
+    window.addEventListener('resize', check);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', check); };
+  });
   const where = useLocation();
   useEffect(() => { if (narrow()) setSide(false); }, [where.pathname]);
 
@@ -95,7 +128,7 @@ export default function App() {
         </aside>
         {side && <div className="side-dim" onClick={toggleSide} />}
         <div className="maincol">
-          <header className="topbar">
+          <header className={`topbar ${compact ? 'compact' : ''}`}>
             {!side && <button className="iconbtn" onClick={toggleSide} title={tr('메뉴 펼치기')}>☰</button>}
             <div className="sp" />
             <span className="tbox-wrap" style={{ '--c': 'var(--c-amber)' }}><Bell /></span>
