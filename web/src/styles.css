@@ -752,6 +752,11 @@ html,body{background:var(--bg-grad) fixed}
 .appbar,html .appbar{background:#fff;border-bottom:3px solid #f39a1e;box-shadow:0 2px 10px rgba(24,36,72,.08);min-height:72px;padding:10px 24px}
 .appbar-t{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#18244a}
 @media (prefers-color-scheme:dark){.appbar,html .appbar{background:#18244a;box-shadow:none}.appbar-t{color:#fff}}
+/* 달력을 창 아래 끝까지 채우기: 높이는 useFillHeight 가 계산, 주(행) 높이는 남은 높이를 똑같이 나눔 */
+main.page:has(.calfill){padding-bottom:16px}
+.cal.calfill .day{min-height:0;overflow:hidden}
+.cal.calfill .day .more{cursor:pointer;color:var(--accent);margin-top:2px}
+.week2.calfill{align-content:stretch}
 
 /* ===== 프로젝트 탭 메뉴: 묶음 리본 (12/9 D안) — 일정·현황·협업 묶음, 아이콘 위·글자 아래, 탭마다 색(--c) ===== */
 .tabs.ribbon{display:flex;flex-wrap:wrap;gap:4px;align-items:stretch;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 8px;margin-bottom:12px;box-shadow:0 1px 3px rgba(20,30,50,.05)}

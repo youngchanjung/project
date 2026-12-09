@@ -5,6 +5,7 @@ import { useProject } from '../pages/Project.jsx';
 import { useApp } from '../App.jsx';
 import { api } from '../api.js';
 import CalendarSubscribe from '../components/CalendarSubscribe.jsx';
+import useFillHeight, { cellLimit } from '../hooks/useFillHeight.js';
 import { addD, diff, dow, weekday, monthAdd, fmt, fmtY, ddayTxt, ddayLabel, kindOf, attendeeIds } from '../util.js';
 import { tr, locale } from '../i18n.js';
 import { Tx } from '../contentTr.jsx';
@@ -67,6 +68,11 @@ export default function Schedule() {
   const title = mode === 'week'
     ? `${fmtY(days[0])} ~ ${fmt(days[6])}`
     : new Date(anchor.slice(0, 7) + '-15T00:00:00').toLocaleDateString(locale(), { year: 'numeric', month: 'long' });
+  // 달력을 창 아래 끝까지 채운다 (좁은 화면의 세로 주 목록은 제외)
+  const fill = !(mode === 'week' && narrow);
+  const [fillRef, fillH, unit] = useFillHeight(mode === 'week' ? 420 : 480, [mode, narrow, fill, days.length]);
+  const weeks = Math.ceil(days.length / 7);
+  const shown = cellLimit(mode === 'month' && fillH ? (fillH - 34) / weeks : 0, unit);
   const add = (d, type = '회의') => can() && openTask(null, { type, start: d, end: d, ...(type === '회의' ? { start_time: '10:00', end_time: '11:00', attendees: String(user.id) } : {}) });
 
   const upcoming = tasks.filter(t => !t.undated && POINT.includes(t.type) && t.st !== '완료' && t.end >= addD(td, -30)).sort((a, b) => a.end.localeCompare(b.end)).slice(0, 6);
@@ -131,7 +137,7 @@ export default function Schedule() {
           {mode === 'week' && !narrow ? (() => {
             const { bands, lanes } = weekBands(ts, days[0], days[6]);
             return (
-              <div className="week2" style={{ gridTemplateRows: `auto${' auto'.repeat(lanes)} minmax(300px, 1fr)` }}>
+              <div ref={fillRef} className="week2 calfill" style={{ gridTemplateRows: `auto${' auto'.repeat(lanes)} minmax(300px, 1fr)`, ...(fillH ? { minHeight: fillH } : {}) }}>
                 {days.map((d, i) => {
                   const wd = weekday(d);
                   return <div key={'bg' + d} className={`wcol ${wd === 0 || wd === 6 ? 'wk' : ''} ${hm.has(d) ? 'hol' : ''}`} style={{ gridColumn: i + 1, gridRow: '1 / -1' }} onDoubleClick={() => add(d)} />;
@@ -166,7 +172,7 @@ export default function Schedule() {
               })}
             </div>
           ) : (
-            <div className="cal">
+            <div ref={fillRef} className="cal calfill" style={fillH ? { height: fillH, gridTemplateRows: `auto repeat(${weeks}, minmax(0, 1fr))` } : undefined}>
               {days.slice(0, 7).map(x => <div key={x} className="dow">{dow(x)}</div>)}
               {days.map(d => {
                 const wd = weekday(d), its = itemsOn(ts, d);
@@ -174,8 +180,9 @@ export default function Schedule() {
                   <div key={d} className={`day ${wd === 0 || wd === 6 ? 'wk' : ''} ${hm.has(d) ? 'hol' : ''} ${d.slice(0, 7) !== anchor.slice(0, 7) ? 'other' : ''} ${d === td ? 'today' : ''}`}
                     onClick={() => { setAnchor(d); }} onDoubleClick={() => add(d)}>
                     <span className="num">{+d.slice(8)}</span>{hm.has(d) && <span className="holname">{hm.get(d)}</span>}
-                    {its.slice(0, 4).map(([t, p]) => <Item key={t.id} t={t} p={p} compact />)}
-                    {its.length > 4 && <div className="small" onClick={e => { e.stopPropagation(); setAnchor(d); setM('week'); }}>+{its.length - 4}{tr('건')}</div>}
+                    {(() => { const n = shown(its.length); return <>
+                      {its.slice(0, n).map(([t, p]) => <Item key={t.id} t={t} p={p} compact />)}
+                      {its.length > n && <div className="small more" onClick={e => { e.stopPropagation(); setAnchor(d); setM('week'); }}>+{its.length - n}{tr('건')}</div>}</>; })()}
                   </div>
                 );
               })}
