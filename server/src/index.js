@@ -31,6 +31,7 @@ import { m365Router } from './routes/m365.js';
 import { tripsRouter } from './routes/trips.js';
 import { startScheduler, onPeriodic, onDaily } from './scheduler.js';
 import { scheduleSync, syncAll } from './outlook.js';
+import { syncAllTrips } from './outlookTrips.js';
 import { dailyDigest } from './teams.js';
 
 export function createApp() {
@@ -151,6 +152,7 @@ if (isMain) {
   });
   resumeMeetings().catch(e => console.error('회의록 처리 재개 실패', e));
   onPeriodic(syncAll);
+  onPeriodic(syncAllTrips);
   onDaily(dailyDigest);
   startScheduler();
 }
