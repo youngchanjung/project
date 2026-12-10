@@ -10,6 +10,7 @@ import { config } from '../config.js';
 import { insertDefaultColumns } from '../migrations.js';
 import { validWebhook, postCard } from '../teams.js';
 import { TASK_STATUS, TASK_TYPES, TASK_PRIORITY } from './tasks.js';
+import { projectTrips } from './trips.js';
 
 export const projectsRouter = Router();
 projectsRouter.use(requireLogin);
@@ -251,11 +252,13 @@ projectsRouter.get('/:id/data', ah(async (req, res) => {
   // 크리티컬 패스·여유일 (근무일 기준, 프로젝트 달력)
   const cal = project.day_basis === 'calendar' ? null : new Set(hol.map(h => h.date));
   const cp = criticalPath(tasks.map(t => ({ ...t, undated: !!t.undated })), deps, cal);
+  // 이 프로젝트에 연결된 출장 (달력·간트·출장 탭에 표시)
+  const trips = req.user.external ? [] : await projectTrips(id);
   res.json({
     project: { ...project, archived: !!project.archived, teams_webhook: role === 'pm' ? project.teams_webhook || '' : undefined, teams_on: !!project.teams_webhook }, phases,
     leaves: req.user.external ? leaves.filter(l => l.user_id === req.user.id) : leaves,
     tasks: tasks.map(t => ({ ...t, spent: spent.get(t.id) || 0, is_key: !!t.is_key, teams_meeting: !!t.teams_meeting, undated: !!t.undated, float: cp.get(t.id)?.float ?? null, crit: !!cp.get(t.id)?.crit })),
-    deps, issues, members, role, holidays: hol, baselines, events,
+    deps, issues, members, role, holidays: hol, baselines, events, trips,
     columns: columns.map(c => ({ ...c, is_review: !!c.is_review })), checklist: checklist.map(c => ({ ...c, done: !!c.done }))
   });
 }));

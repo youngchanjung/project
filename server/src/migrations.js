@@ -501,6 +501,96 @@ const migrations = [
         t.index(['dedupe']);
       });
     }
+  },
+  {
+    // 12/10 출장: 국내/해외, 연결 프로젝트, 출장자, Agenda, 세부 일정, 회의, 사진, 비용
+    name: '020_trips',
+    async up(k) {
+      await k.schema.createTable('trips', t => {
+        t.increments('id');
+        t.string('title', 200).notNullable();
+        t.string('kind', 10).notNullable().defaultTo('domestic'); // domestic 국내 | overseas 해외
+        t.string('country', 100); // 해외일 때 나라
+        t.string('city', 200); // 도시·장소
+        t.string('start', 10).notNullable();
+        t.string('end', 10).notNullable();
+        t.integer('project_id').references('projects.id').onDelete('SET NULL');
+        t.text('purpose');
+        t.text('note');
+        t.boolean('cancelled').notNullable().defaultTo(false);
+        t.integer('created_by');
+        t.string('created_at', 32);
+        t.string('updated_at', 32);
+        t.index(['start']);
+      });
+      await k.schema.createTable('trip_members', t => {
+        t.integer('trip_id').notNullable().references('trips.id').onDelete('CASCADE');
+        t.integer('user_id').notNullable().references('users.id').onDelete('CASCADE');
+        t.primary(['trip_id', 'user_id']);
+      });
+      await k.schema.createTable('trip_agenda', t => {
+        t.increments('id');
+        t.integer('trip_id').notNullable().references('trips.id').onDelete('CASCADE');
+        t.string('title', 300).notNullable();
+        t.text('detail');
+        t.text('result');
+        t.boolean('done').notNullable().defaultTo(false);
+        t.integer('sort').notNullable().defaultTo(0);
+        t.index(['trip_id']);
+      });
+      await k.schema.createTable('trip_items', t => {
+        t.increments('id');
+        t.integer('trip_id').notNullable().references('trips.id').onDelete('CASCADE');
+        t.string('date', 10).notNullable();
+        t.string('start_time', 5);
+        t.string('end_time', 5);
+        t.string('kind', 20).notNullable().defaultTo('기타'); // 이동 | 방문 | 회의 | 숙박 | 식사 | 기타
+        t.string('title', 300).notNullable();
+        t.string('place', 300);
+        t.text('note');
+        t.index(['trip_id']);
+      });
+      await k.schema.createTable('trip_meetings', t => {
+        t.increments('id');
+        t.integer('trip_id').notNullable().references('trips.id').onDelete('CASCADE');
+        t.string('date', 10).notNullable();
+        t.string('time', 5);
+        t.string('title', 300).notNullable();
+        t.string('place', 300);
+        t.text('attendees');
+        t.integer('agenda_id').references('trip_agenda.id').onDelete('SET NULL');
+        t.text('content');
+        t.text('decisions');
+        t.index(['trip_id']);
+      });
+      await k.schema.createTable('trip_expenses', t => {
+        t.increments('id');
+        t.integer('trip_id').notNullable().references('trips.id').onDelete('CASCADE');
+        t.string('date', 10).notNullable();
+        t.string('category', 20).notNullable().defaultTo('기타'); // 항공 | 숙박 | 교통 | 식비 | 접대 | 기타
+        t.string('description', 300);
+        t.decimal('amount', 16, 2).notNullable().defaultTo(0);
+        t.string('currency', 3).notNullable().defaultTo('KRW');
+        t.integer('paid_by').references('users.id').onDelete('SET NULL');
+        t.index(['trip_id']);
+      });
+      // 사진·파일 (data/attachments/trips/<출장 id>/). expense_id = 영수증, meeting_id = 회의 사진
+      await k.schema.createTable('trip_files', t => {
+        t.increments('id');
+        t.integer('trip_id').notNullable().references('trips.id').onDelete('CASCADE');
+        t.integer('expense_id').references('trip_expenses.id').onDelete('SET NULL');
+        t.integer('meeting_id').references('trip_meetings.id').onDelete('SET NULL');
+        t.string('file', 200).notNullable();
+        t.string('name', 300).notNullable();
+        t.string('mime', 120);
+        t.integer('size');
+        t.string('note', 300);
+        t.string('taken_on', 10);
+        t.integer('created_by');
+        t.string('created_at', 32);
+        t.index(['trip_id']);
+      });
+    }
   }
 ];
 
