@@ -98,7 +98,7 @@ function UserModal({ u, me, depts, dn, onClose, onSaved }) {
     try {
       const b = { ...f, department_id: f.department_id === '' ? null : Number(f.department_id) };
       if (isNew) await api.post('/users', b);
-      else { delete b.username; if (!b.password) delete b.password; await api.patch(`/users/${u.id}`, b); }
+      else { if (b.username.trim() === u.username) delete b.username; if (!b.password) delete b.password; await api.patch(`/users/${u.id}`, b); }
       onSaved();
     } catch (e) { setErr(e.message); }
   };
@@ -106,7 +106,7 @@ function UserModal({ u, me, depts, dn, onClose, onSaved }) {
     <Modal title={isNew ? tr('계정 추가') : tr('{name} 계정 수정', { name: u.name })} onClose={onClose}>
       {err && <div className="err">{err}</div>}
       <div className="form">
-        <label>{tr('아이디')}</label><input type="text" value={f.username} onChange={set('username')} disabled={!isNew} />
+        <label>{tr('아이디')}</label><div><input type="text" value={f.username} onChange={set('username')} />{!isNew && f.username.trim() !== u.username && <div className="small">{tr('저장하면 다음 로그인부터 새 아이디를 사용합니다. 작업·권한·작성 기록은 그대로 유지됩니다.')}</div>}</div>
         <label>{tr('이름')}</label><input type="text" value={f.name} onChange={set('name')} />
         <label>{tr('사번')}</label><input type="text" value={f.employee_no} onChange={set('employee_no')} />
         <label>{tr('부서')}</label><select value={f.department_id} onChange={set('department_id')}>

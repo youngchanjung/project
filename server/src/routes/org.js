@@ -36,6 +36,16 @@ function weeklyHours(v) {
   if (!(n >= 0 && n <= 80)) throw new HttpError(400, '주당 근무 시간은 0~80 사이로 입력하세요.');
   return n;
 }
+// 아이디 검사: 비우기·공백·64자 초과 금지, 대소문자만 다른 아이디도 중복으로 봄
+async function checkUsername(v, selfId) {
+  const username = s(v);
+  if (!username) throw new HttpError(400, '아이디는 비울 수 없습니다.');
+  if (/\s/.test(username)) throw new HttpError(400, '아이디에는 띄어쓰기를 쓸 수 없습니다.');
+  if (username.length > 64) throw new HttpError(400, '아이디는 64자 이하로 입력하세요.');
+  const dup = await db('users').whereRaw('lower(username) = ?', [username.toLowerCase()]).whereNot({ id: selfId }).first();
+  if (dup) throw new HttpError(400, '이미 있는 아이디입니다.');
+  return username;
+}
 const optText = v => (v === undefined ? undefined : s(v) || null);
 
 usersRouter.post('/', requireAdmin, ah(async (req, res) => {
@@ -61,6 +71,8 @@ usersRouter.patch('/:id', requireAdmin, ah(async (req, res) => {
   if (!u) throw new HttpError(404, '사용자가 없습니다.');
   const b = req.body || {};
   const up = {};
+  // 아이디 변경 (관리자). 모든 데이터는 직원 번호(id)로 연결돼 있어 기존 작업·권한·작성 기록이 그대로 유지됨
+  if (b.username !== undefined && s(b.username) !== u.username) up.username = await checkUsername(b.username, id);
   if (b.name !== undefined) { if (!s(b.name)) throw new HttpError(400, '이름은 비울 수 없습니다.'); up.name = s(b.name); }
   for (const f of ['email', 'employee_no', 'position', 'phone']) if (b[f] !== undefined) up[f] = optText(b[f]);
   if (b.department_id !== undefined) up.department_id = await checkDept(b.department_id);

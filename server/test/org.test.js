@@ -238,3 +238,25 @@ test('부서별 카테고리 제한: 정해진 카테고리와 참여 프로젝�
   await call('POST', '/auth/login', { username: 'admin', password: 'admin1234' });
   assert.ok((await call('GET', '/projects')).body.some(p => p.id === R.id));
 });
+
+test('아이디 변경: 관리자가 바꾸면 새 아이디로 로그인, 참여 프로젝트 유지, 중복·공백 거부, 일반 직원은 못 바꿈', async () => {
+  await call('POST', '/auth/login', { username: 'admin', password: 'admin1234' });
+  const a = (await call('POST', '/users', { username: 'rename1', name: '이름바꿈', password: 'pass12345' })).body;
+  await call('POST', '/users', { username: 'Other1', name: '다른직원', password: 'pass12345' });
+  const P = (await call('POST', '/projects', { name: '아이디 변경 시험', category: 'design' })).body;
+  assert.equal((await call('PUT', `/projects/${P.id}/members/${a.id}`, { role: 'member' })).status, 200);
+
+  assert.equal((await call('PATCH', `/users/${a.id}`, { username: 'other1' })).status, 400); // 대소문자만 다른 중복
+  assert.equal((await call('PATCH', `/users/${a.id}`, { username: 'a b' })).status, 400);
+  assert.equal((await call('PATCH', `/users/${a.id}`, { username: '  ' })).status, 400);
+  const r = await call('PATCH', `/users/${a.id}`, { username: 'renamed1' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.username, 'renamed1');
+  assert.equal(r.body.id, a.id);
+
+  assert.equal((await call('POST', '/auth/login', { username: 'rename1', password: 'pass12345' })).status, 401);
+  assert.equal((await call('POST', '/auth/login', { username: 'renamed1', password: 'pass12345' })).status, 200);
+  assert.ok((await call('GET', '/projects')).body.some(p => p.id === P.id));
+  assert.equal((await call('PATCH', `/users/${a.id}`, { username: 'self-change' })).status, 403);
+  await call('POST', '/auth/login', { username: 'admin', password: 'admin1234' });
+});
