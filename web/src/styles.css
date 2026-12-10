@@ -946,3 +946,8 @@ main.page:has(.calfill){padding-bottom:16px}
   .tsecs .tab{padding:8px 6px !important;font-size:var(--f-sm) !important}
 }
 @media print{.trips .tsecs,.trips .tback,.trips .thead .btn,.tday-add,.tsec-h .btn{display:none}}
+.toutlook{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.toutlook .icn{color:var(--c-blue)}
+.to-p{padding:2px 8px;border-radius:999px;background:var(--plan-soft)}
+.to-p.ok{background:var(--done-soft);color:var(--done)}
+.to-p.err{background:var(--late-soft);color:var(--late);cursor:help}

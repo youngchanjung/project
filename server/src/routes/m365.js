@@ -6,6 +6,7 @@ import { config } from '../config.js';
 import { features, m365Ready, sendMail, resetToken } from '../m365.js';
 import { mailHtml, log } from '../mailer.js';
 import { syncAll } from '../outlook.js';
+import { syncAllTrips } from '../outlookTrips.js';
 
 // 관리 화면의 "Microsoft 365 연동" 카드: 켜진 기능, 최근 기록, 시험 메일, Outlook 다시 맞추기
 // 비밀 값(클라이언트 비밀)은 절대 돌려주지 않음
@@ -17,6 +18,11 @@ m365Router.get('/', ah(async (_req, res) => {
   const logs = await db('m365_log').orderBy('id', 'desc').limit(30);
   const linkErr = await db('m365_links as l').leftJoin('tasks as t', 't.id', 'l.task_id').whereNotNull('l.error')
     .select('l.mailbox', 'l.error', 'l.synced_at', 't.name as task_name').orderBy('l.synced_at', 'desc').limit(20);
+  // 출장 일정 실패도 같은 목록에 (이름 앞에 ✈)
+  const tripErr = await db('trip_m365_links as l').leftJoin('trips as t', 't.id', 'l.trip_id').whereNotNull('l.error')
+    .select('l.mailbox', 'l.error', 'l.synced_at', 't.title').orderBy('l.synced_at', 'desc').limit(20);
+  linkErr.push(...tripErr.map(x => ({ mailbox: x.mailbox, error: x.error, synced_at: x.synced_at, task_name: `✈ ${x.title || ''}` })));
+  linkErr.sort((a, b) => String(b.synced_at).localeCompare(String(a.synced_at)));
   const { n: links } = await db('m365_links').count({ n: '*' }).first();
   const { n: hooks } = await db('projects').whereNotNull('teams_webhook').whereNot('teams_webhook', '').where({ archived: false }).count({ n: '*' }).first();
   res.json({
@@ -49,5 +55,8 @@ m365Router.post('/test-mail', ah(async (req, res) => {
 m365Router.post('/resync', ah(async (_req, res) => {
   if (!features().outlook) throw new HttpError(400, 'Outlook 일정 연동이 꺼져 있습니다.');
   await db('m365_links').whereNotNull('error').update({ hash: null }); // 실패한 것은 처음부터 다시
-  res.json(await syncAll());
+  await db('trip_m365_links').whereNotNull('error').update({ hash: null });
+  const a = await syncAll(), b = await syncAllTrips();
+  for (const k in b) a[k] = (a[k] || 0) + b[k];
+  res.json(a);
 }));

@@ -141,8 +141,9 @@ export function TripModal({ init, onClose, onSaved }) {
   const [f, setF] = useState(() => ({
     title: init.title || '', kind: init.kind || 'domestic', country: init.country || '', city: init.city || '',
     start: init.start || today(), end: init.end || today(), project_id: init.project_id || '', purpose: init.purpose || '', note: init.note || '',
-    cancelled: !!init.cancelled, members: init.members ? init.members.map(m => m.id) : [user.id]
+    cancelled: !!init.cancelled, members: init.members ? init.members.map(m => m.id) : [user.id], outlook: init.outlook ?? true
   }));
+  const [outlookOn, setOutlookOn] = useState(false);
   const [users, setUsers] = useState([]);
   const [projects, setProjects] = useState([]);
   const [pick, setPick] = useState('');
@@ -151,6 +152,7 @@ export function TripModal({ init, onClose, onSaved }) {
   useEffect(() => {
     api.get('/users').then(l => setUsers(l.filter(u => u.active !== false && !u.external))).catch(() => {});
     api.get('/projects').then(l => setProjects(l.filter(p => !p.archived || String(p.id) === String(init.project_id)))).catch(() => {});
+    api.get('/auth/providers').then(r => setOutlookOn(!!r.outlook)).catch(() => {});
   }, []); // eslint-disable-line
   const set = k => e => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const save = async () => {
@@ -189,6 +191,9 @@ export function TripModal({ init, onClose, onSaved }) {
         <div className="full small">{tr('프로젝트를 고르면 그 프로젝트의 ‘출장’ 탭과 달력·간트·일정 화면에도 이 출장이 표시됩니다.')}</div>
         <label>{tr('출장 목적')}</label><textarea value={f.purpose} onChange={set('purpose')} rows={2} />
         <label>{tr('메모')}</label><textarea value={f.note} onChange={set('note')} rows={2} placeholder={tr('항공편·숙소·연락처 등')} />
+        <label>Outlook</label>
+        <div style={{ minWidth: 0 }}><label className="row" style={{ color: 'var(--text)' }}><input type="checkbox" checked={f.outlook} onChange={set('outlook')} /> {tr('출장자 Outlook 달력에 넣기')}</label>
+          <div className="small">{tr(outlookOn ? '출장 기간(부재중)과 시각을 넣은 세부 일정·회의가 출장자 달력에 자동으로 들어갑니다.' : 'Microsoft 365 연동이 켜지면 자동으로 들어갑니다.')}</div></div>
         {ed && <><label>{tr('취소')}</label><label className="row" style={{ color: 'var(--text)' }}><input type="checkbox" checked={f.cancelled} onChange={set('cancelled')} /> {tr('취소된 출장으로 표시')}</label></>}
       </div>
       <div className="actions"><button className="btn" onClick={onClose}>{tr('취소')}</button><button className="btn primary" disabled={busy} onClick={save}>{tr('저장')}</button></div>
@@ -242,6 +247,7 @@ export function TripDetail() {
           {t.purpose && <div className="wide"><span className="k">{tr('출장 목적')}</span><span className="pre"><Tx>{t.purpose}</Tx></span></div>}
           {t.note && <div className="wide"><span className="k">{tr('메모')}</span><span className="pre"><Tx>{t.note}</Tx></span></div>}
         </div>
+        <OutlookLine o={d.outlook} admin={user.role === 'admin'} />
         {!ed && <div className="small" style={{ marginTop: 6 }}>{tr('출장자·작성자·관리자만 고칠 수 있습니다.')}</div>}
       </div>
       <nav className="tabs ribbon tsecs">
@@ -257,6 +263,19 @@ export function TripDetail() {
       {sec === 'expenses' && <ExpensesSec {...ctx} />}
       {editing && <TripModal init={{ ...t, members: d.members }} onClose={() => setEditing(false)} onSaved={r => { setEditing(false); setD(r); }} />}
     </main>
+  );
+}
+
+// 출장자 Outlook 달력 등록 상태 (M365 연동이 켜졌을 때). 꺼져 있으면 관리자에게만 안내
+function OutlookLine({ o, admin }) {
+  if (!o) return null;
+  if (!o.enabled) return admin ? <div className="toutlook small"><Icon name="calendar" /> {tr('Outlook 연동이 아직 꺼져 있습니다. 관리 → Microsoft 365 연동 설정 후 출장자 달력에 자동으로 들어갑니다.')}</div> : null;
+  if (!o.on) return <div className="toutlook small"><Icon name="calendar" /> Outlook: {tr('출장자 달력에 넣지 않음')}</div>;
+  return (
+    <div className="toutlook small"><Icon name="calendar" /> <b>Outlook</b>
+      {o.people.map(p => <span key={p.id} className={`to-p ${p.error ? 'err' : p.events ? 'ok' : ''}`} title={p.error || ''}>
+        {p.name} {p.error ? `⚠ ${tr('실패')}` : !p.email ? `(${tr('메일 주소 없음')})` : p.events ? `✓ ${tr('{n}건', { n: p.events })}` : tr('등록 중…')}</span>)}
+    </div>
   );
 }
 

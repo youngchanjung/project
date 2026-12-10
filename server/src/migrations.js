@@ -591,6 +591,27 @@ const migrations = [
         t.index(['trip_id']);
       });
     }
+  },
+  {
+    // 12/10 출장 → Outlook: 출장자 달력에 출장 기간(부재중)·시각 있는 세부 일정·회의를 올림
+    name: '021_trip_outlook',
+    async up(k) {
+      await k.schema.alterTable('trips', t => { t.boolean('outlook').notNullable().defaultTo(true); });
+      // 출장 일정 ↔ Outlook 일정 (사서함마다). kind: trip | item | meeting, ref_id: 세부 일정·회의 id (출장 자체는 0)
+      await k.schema.createTable('trip_m365_links', t => {
+        t.increments('id');
+        t.integer('trip_id').notNullable();
+        t.string('kind', 10).notNullable();
+        t.integer('ref_id').notNullable().defaultTo(0);
+        t.string('mailbox', 200).notNullable();
+        t.string('event_id', 400);
+        t.string('hash', 64);
+        t.string('synced_at', 32);
+        t.string('error', 500);
+        t.unique(['trip_id', 'kind', 'ref_id', 'mailbox']);
+        t.index(['trip_id']);
+      });
+    }
   }
 ];
 

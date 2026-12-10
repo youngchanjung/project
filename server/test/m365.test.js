@@ -245,6 +245,80 @@ test('관리 화면: 연동 상태(비밀 값 없음)·시험 메일·Outlook �
   cookie = keep;
 });
 
+test('출장 → Outlook: 출장자 달력에 출장 기간(부재중)·시각 있는 일정·회의, 바꾸면 고치고 빼면·취소하면 지움', async () => {
+  const { tripIdle } = await import('../src/outlookTrips.js');
+  const sync = async () => { await wait(50); await tripIdle(); };
+  const evs = mb => [...ms.events.values()].filter(e => e.mailbox === mb);
+  const yoon = (await call('POST', '/api/users', { username: 'yoon', name: '윤하노이', password: 'pass12345', email: 'yoon@corp.test' })).body;
+  const nomail = (await call('POST', '/api/users', { username: 'jung', name: '정메일없음', password: 'pass12345' })).body;
+  ms.events.clear();
+  let r = await call('POST', '/api/trips', { title: '하노이 현장 점검', kind: 'overseas', country: '베트남', city: '하노이', start: '2026-12-15', end: '2026-12-18', members: [yoon.id, nomail.id], purpose: '공정 점검' });
+  assert.equal(r.status, 200);
+  const id = r.body.trip.id;
+  assert.equal(r.body.trip.outlook, true);
+  await call('POST', `/api/trips/${id}/agenda`, { title: '지연 대책' });
+  await call('POST', `/api/trips/${id}/items`, { date: '2026-12-15', start_time: '08:30', end_time: '13:10', kind: '이동', title: '인천 → 하노이', place: '인천공항' });
+  await call('POST', `/api/trips/${id}/items`, { date: '2026-12-16', kind: '방문', title: '현장 방문(시각 없음)' });
+  const mt = (await call('POST', `/api/trips/${id}/meetings`, { date: '2026-12-16', time: '14:00', title: '공정 회의', attendees: 'Nguyen' })).body.id;
+  // 세부 일정의 같은 시각 '회의'와 겹치는 회의는 하나만
+  await call('POST', `/api/trips/${id}/items`, { date: '2026-12-17', start_time: '10:00', kind: '회의', title: '감리 회의' });
+  const dup = (await call('POST', `/api/trips/${id}/meetings`, { date: '2026-12-17', time: '10:00', title: '감리 회의록' })).body.id;
+  await sync();
+  assert.equal(evs('yoon@corp.test').filter(e => e.start.dateTime === '2026-12-17T10:00:00').length, 1);
+  await call('DELETE', `/api/trips/${id}/meetings/${dup}`);
+  await call('DELETE', `/api/trips/${id}/items/${(await call('GET', `/api/trips/${id}`)).body.items.find(i => i.date === '2026-12-17').id}`);
+  await sync();
+  let y = evs('yoon@corp.test');
+  assert.equal(y.length, 3); // 출장 기간 + 시각 있는 일정 1 + 회의 1 (시각 없는 일정은 본문에만)
+  const whole = y.find(e => e.isAllDay);
+  assert.equal(whole.showAs, 'oof');
+  assert.equal(whole.start.dateTime, '2026-12-15T00:00:00');
+  assert.equal(whole.end.dateTime, '2026-12-19T00:00:00');
+  assert.equal(whole.start.timeZone, 'SE Asia Standard Time'); // 베트남 현지 시간
+  assert.match(whole.body.content, /지연 대책/);
+  assert.match(whole.body.content, /현장 방문\(시각 없음\)/);
+  assert.doesNotMatch(whole.body.content, /감리 회의/);
+  assert.match(whole.body.content, /app\.test\/trips\//);
+  const flight = y.find(e => e.subject.startsWith('인천'));
+  assert.equal(flight.start.dateTime, '2026-12-15T08:30:00');
+  assert.equal(flight.end.dateTime, '2026-12-15T13:10:00');
+  assert.equal(y.find(e => e.subject.startsWith('회의')).end.dateTime, '2026-12-16T15:00:00');
+  assert.equal(ms.events.size, 3); // 메일 없는 출장자는 건너뜀
+  // 상세 화면 상태
+  r = await call('GET', `/api/trips/${id}`);
+  assert.equal(r.body.outlook.enabled, true);
+  assert.deepEqual(r.body.outlook.people.map(p => [p.name, p.email, p.events]), [['윤하노이', true, 3], ['정메일없음', false, 0]]);
+  // 고치면 같은 일정을 고침 (새로 만들지 않음)
+  await call('PATCH', `/api/trips/${id}`, { title: '하노이 현장 점검(수정)' });
+  await sync();
+  assert.equal(ms.events.size, 3);
+  assert.ok(evs('yoon@corp.test').every(e => e.subject.includes('하노이 현장 점검(수정)')));
+  // 회의를 지우면 그 일정만 지움
+  await call('DELETE', `/api/trips/${id}/meetings/${mt}`);
+  await sync();
+  assert.equal(ms.events.size, 2);
+  // Outlook 달력에 넣기 끄기 → 모두 지움, 다시 켜면 다시 만듦
+  await call('PATCH', `/api/trips/${id}`, { outlook: false });
+  await sync();
+  assert.equal(ms.events.size, 0);
+  await call('PATCH', `/api/trips/${id}`, { outlook: true });
+  await sync();
+  assert.equal(ms.events.size, 2);
+  // 취소 → 지움
+  await call('PATCH', `/api/trips/${id}`, { cancelled: true });
+  await sync();
+  assert.equal(ms.events.size, 0);
+  await call('PATCH', `/api/trips/${id}`, { cancelled: false });
+  await sync();
+  assert.equal(ms.events.size, 2);
+  // 출장 삭제 → 지움, 연결 기록도 정리
+  assert.equal((await call('DELETE', `/api/trips/${id}`)).status, 200);
+  await sync();
+  assert.equal(ms.events.size, 0);
+  const { db } = await import('../src/db.js');
+  assert.equal((await db('trip_m365_links').where({ trip_id: id })).length, 0);
+});
+
 test('키가 없으면 모두 꺼지고 아이디 로그인만', async () => {
   const save = { ...config.m365 };
   Object.assign(config.m365, { tenantId: '', clientId: '', clientSecret: '' });

@@ -8,9 +8,17 @@ import { db } from '../db.js';
 import { config } from '../config.js';
 import { ah, HttpError, now, audit, insertId, isDate } from '../util.js';
 import { requireLogin } from '../auth.js';
+import { features } from '../m365.js';
+import { scheduleTripSync } from '../outlookTrips.js';
 
 export const tripsRouter = Router();
 tripsRouter.use(requireLogin);
+// 출장을 바꾸면 몇 초 뒤 출장자 Outlook 달력 맞추기 (M365 설정이 없으면 아무 일도 안 함)
+tripsRouter.use((req, res, next) => {
+  const fromPath = Number(req.path.match(/^\/(\d+)/)?.[1]);
+  if (req.method !== 'GET') res.on('finish', () => { if (res.statusCode < 400) scheduleTripSync(fromPath || Number(res.locals.tripId)); });
+  next();
+});
 
 export const TRIP_ITEM_KINDS = ['이동', '방문', '회의', '숙박', '식사', '기타'];
 export const EXPENSE_CATS = ['항공', '숙박', '교통', '식비', '접대', '기타'];
@@ -76,6 +84,7 @@ async function tripFields(b, all, cur = {}) {
   if (b.purpose !== undefined) up.purpose = str(b.purpose, 5000);
   if (b.note !== undefined) up.note = str(b.note, 5000);
   if (b.cancelled !== undefined) up.cancelled = !!b.cancelled;
+  if (b.outlook !== undefined) up.outlook = !!b.outlook;
   if ((up.kind ?? cur.kind) === 'domestic' && (all || b.kind !== undefined)) up.country = null;
   return up;
 }
@@ -120,6 +129,7 @@ tripsRouter.get('/', ah(async (req, res) => {
 tripsRouter.post('/', ah(async (req, res) => {
   const up = await tripFields(req.body || {}, true);
   const id = await insertId(db, 'trips', { ...up, created_by: req.user.id, created_at: now(), updated_at: now() });
+  res.locals.tripId = id;
   const mem = Array.isArray(req.body.members) && req.body.members.length ? req.body.members : [req.user.id];
   await setMembers(id, mem);
   await audit(null, { user: req.user, projectId: up.project_id || null, entity: 'trip', entityId: id, action: 'create', label: up.title });
@@ -139,8 +149,17 @@ async function detail(req, id) {
     db('trip_files').where({ trip_id: t.id }).orderBy([{ column: 'taken_on', order: 'desc' }, { column: 'id', order: 'desc' }])
   ]);
   const project = t.project_id ? await db('projects').where({ id: t.project_id }).select('id', 'name', 'category').first() : null;
+  // Outlook 연동 상태: 사서함(출장자)별 올린 일정 수·실패
+  const links = await db('trip_m365_links').where({ trip_id: t.id });
+  const mails = new Map((await db('users').whereIn('id', m.length ? m : [0]).select('id', 'name', 'email')).map(u => [u.id, u]));
+  const outlook = {
+    enabled: features().outlook, on: !!t.outlook,
+    people: m.map(uid => { const u = mails.get(uid); const ls = links.filter(l => u?.email && l.mailbox === u.email);
+      return { id: uid, name: u?.name || '?', email: !!u?.email, events: ls.filter(l => l.event_id && !l.error).length, error: ls.find(l => l.error)?.error || null }; })
+  };
   return {
-    trip: { ...t, cancelled: !!t.cancelled, created_by_name: users.get(t.created_by) || null },
+    outlook,
+    trip: { ...t, cancelled: !!t.cancelled, outlook: !!t.outlook, created_by_name: users.get(t.created_by) || null },
     members: m.map(uid => ({ id: uid, name: users.get(uid) || '?' })), project,
     agenda: agenda.map(a => ({ ...a, done: !!a.done })), items, meetings,
     expenses: r.cost ? expenses.map(e => ({ ...e, amount: Number(e.amount), paid_by_name: users.get(e.paid_by) || null })) : null,
