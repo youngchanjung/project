@@ -9,6 +9,7 @@ import useFillHeight, { cellLimit } from '../hooks/useFillHeight.js';
 import { addD, diff, dow, weekday, monthAdd, fmt, fmtY, ddayTxt, ddayLabel, kindOf, attendeeIds } from '../util.js';
 import { tr, locale } from '../i18n.js';
 import { Tx } from '../contentTr.jsx';
+import { TripDayChips } from '../pages/Trips.jsx';
 
 const POINT = ['마일스톤', '제출', '지급', '검토', '홀드포인트'];
 const FILTERS = [['회의', '회의'], ['시험', '시험'], ['ms', '마일스톤·제출'], ['etc', '그 밖의 작업']];
@@ -46,7 +47,7 @@ function itemsOn(ts, d, noSpan) {
 }
 
 export default function Schedule() {
-  const { tasks, holidays, td, openTask, can, project, toast, members } = useProject();
+  const { tasks, holidays, td, openTask, can, project, toast, members, trips } = useProject();
   const { user } = useApp();
   const [mode, setMode] = useState(() => { try { return localStorage.getItem('sched-mode') || 'week'; } catch { return 'week'; } });
   const [anchor, setAnchor] = useState(td);
@@ -150,6 +151,7 @@ export default function Schedule() {
                 {bands.map(b => <Band key={'b' + b.t.id} b={b} />)}
                 {days.map((d, i) => (
                   <div key={'d' + d} className="wday-b" style={{ gridColumn: i + 1, gridRow: lanes + 2 }} onDoubleClick={() => add(d)}>
+                    <TripDayChips trips={trips} d={d} />
                     {itemsOn(ts, d, true).map(([t, p]) => <Item key={t.id} t={t} p={p} />)}
                     {can() && <button className="wadd" onClick={() => add(d)} title={tr('이 날짜에 회의 추가')}>+</button>}
                   </div>
@@ -164,6 +166,7 @@ export default function Schedule() {
                   <div key={d} className={`wday ${wd === 0 || wd === 6 ? 'wk' : ''} ${hm.has(d) ? 'hol' : ''} ${d === td ? 'today' : ''}`} onDoubleClick={() => add(d)}>
                     <div className="wday-h"><span className="small">{dow(d)}</span><b className="num">{+d.slice(8)}</b>{hm.has(d) && <span className="holname">{hm.get(d)}</span>}</div>
                     <div className="wday-b">
+                      <TripDayChips trips={trips} d={d} />
                       {its.map(([t, p]) => <Item key={t.id} t={t} p={p} />)}
                       {can() && <button className="wadd" onClick={() => add(d)} title={tr('이 날짜에 회의 추가')}>+</button>}
                     </div>
@@ -180,6 +183,7 @@ export default function Schedule() {
                   <div key={d} className={`day ${wd === 0 || wd === 6 ? 'wk' : ''} ${hm.has(d) ? 'hol' : ''} ${d.slice(0, 7) !== anchor.slice(0, 7) ? 'other' : ''} ${d === td ? 'today' : ''}`}
                     onClick={() => { setAnchor(d); }} onDoubleClick={() => add(d)}>
                     <span className="num">{+d.slice(8)}</span>{hm.has(d) && <span className="holname">{hm.get(d)}</span>}
+                    <TripDayChips trips={trips} d={d} compact />
                     {(() => { const n = shown(its.length); return <>
                       {its.slice(0, n).map(([t, p]) => <Item key={t.id} t={t} p={p} compact />)}
                       {its.length > n && <div className="small more" onClick={e => { e.stopPropagation(); setAnchor(d); setM('week'); }}>+{its.length - n}{tr('건')}</div>}</>; })()}

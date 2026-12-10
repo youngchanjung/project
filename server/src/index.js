@@ -28,6 +28,7 @@ import { attachmentsRouter } from './routes/attachments.js';
 import { meetingsRouter, meetingStatusRouter, resumeMeetings } from './routes/meetings.js';
 import { importRouter, exportRouter, holidaysRouter, meRouter } from './routes/data.js';
 import { m365Router } from './routes/m365.js';
+import { tripsRouter } from './routes/trips.js';
 import { startScheduler, onPeriodic, onDaily } from './scheduler.js';
 import { scheduleSync, syncAll } from './outlook.js';
 import { dailyDigest } from './teams.js';
@@ -67,6 +68,7 @@ export function createApp() {
   api.use('/departments', departmentsRouter);
   api.use('/backup', backupRouter);
   api.use('/m365', m365Router);
+  api.use('/trips', tripsRouter);
   api.use('/translate', translateRouter);
   api.use('/sheet.xlsx', sheetRouter);
   api.use('/me/calendar', calendarRouter);
