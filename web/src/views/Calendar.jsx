@@ -18,7 +18,7 @@ export default function Calendar() {
   const [sel, setSel] = useState(td);
   const [subscribing, setSubscribing] = useState(false);
   const hm = new Map(holidays.map(h => [h.date, h.name.split('/').pop().trim()]));
-  const start = addD(m + '-01', -((weekday(m + '-01') + 6) % 7));
+  const start = addD(m + '-01', -weekday(m + '-01')); // 일요일 시작 (Outlook과 같게)
   const weeks = (() => { let n = 0; for (let i = 0; i < 42; i += 7) { if (i >= 35 && addD(start, i).slice(0, 7) !== m) break; n++; } return n; })();
   // 달력을 창 아래 끝까지 채운다
   const [fillRef, fillH, unit] = useFillHeight(480, [weeks]);
@@ -67,7 +67,7 @@ export default function Calendar() {
         <span className="small">{tr('▶ 시작 · ■ 마감 · ★ 핵심 · 날짜를 누르면 그날 진행 중인 작업을 오른쪽에 보여줍니다')}{can() ? ` · ${tr('두 번 누르면 그 날짜로 작업 추가')}` : ''}</span>
       </div>
       <div className="calwrap">
-        <div><div ref={fillRef} className="cal calfill" style={fillH ? { height: fillH, gridTemplateRows: `auto repeat(${weeks}, minmax(0, 1fr))` } : undefined}>{['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29'].map(x => <div key={x} className="dow">{dow(x)}</div>)}{cells}</div></div>
+        <div><div ref={fillRef} className="cal calfill" style={fillH ? { height: fillH, gridTemplateRows: `auto repeat(${weeks}, minmax(0, 1fr))` } : undefined}>{['2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28'].map(x => <div key={x} className="dow">{dow(x)}</div>)}{cells}</div></div>
         <div className="card"><h3>{fmtY(sel)} ({dow(sel)}) <span className="small">{active.length}{tr('건')}</span></h3>
           {hm.has(sel) && <div className="badge b-지연" style={{ marginBottom: 8 }}>{tr('공휴일 ·')} {hm.get(sel)}</div>}
           {(trips || []).filter(t => !t.cancelled && t.start <= sel && t.end >= sel).map(t => <div key={t.id} style={{ marginBottom: 8 }}><TripCard t={t} td={td} compact onClick={() => nav(`/trips/${t.id}`)} /></div>)}

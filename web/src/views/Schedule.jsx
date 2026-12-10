@@ -61,7 +61,7 @@ export default function Schedule() {
   useEffect(() => { const h = () => setNarrow(window.innerWidth <= 800); window.addEventListener('resize', h); return () => window.removeEventListener('resize', h); }, []);
   const ts = useMemo(() => tasks.filter(t => !t.undated && !off.includes(groupOf(t))), [tasks, off]);
   const hm = new Map(holidays.map(h => [h.date, h.name.split('/').pop().trim()]));
-  const monday = d => addD(d, -((weekday(d) + 6) % 7));
+  const monday = d => addD(d, -weekday(d)); // 주 첫날 = 일요일 (Outlook과 같게, 12/10)
   const days = mode === 'week'
     ? Array.from({ length: 7 }, (_, i) => addD(monday(anchor), i))
     : (() => { const m = anchor.slice(0, 7), s = monday(m + '-01'), out = []; for (let i = 0; i < 42; i++) { const d = addD(s, i); if (i >= 35 && d.slice(0, 7) !== m) break; out.push(d); } return out; })();

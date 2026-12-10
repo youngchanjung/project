@@ -951,3 +951,42 @@ main.page:has(.calfill){padding-bottom:16px}
 .to-p{padding:2px 8px;border-radius:999px;background:var(--plan-soft)}
 .to-p.ok{background:var(--done-soft);color:var(--done)}
 .to-p.err{background:var(--late-soft);color:var(--late);cursor:help}
+/* 출장 목록 + 오른쪽 달력 (12/10) */
+.tsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:4px}
+.tsplit-l{min-width:0}
+.tsplit-l>.tgroup:first-child,.tsplit-l>.tdayfilter+.tgroup{margin-top:4px}
+.tdayfilter{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent);font-weight:700;margin-bottom:6px}
+.tdayfilter .tbtn{margin-left:auto}
+.tcal{position:sticky;top:12px;padding:12px;min-width:0}
+.tcal-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.tcal-h b{font-size:var(--f-lg);min-width:110px;text-align:center}
+.tcal-h .sp{flex:1}.tcal-h .small{white-space:nowrap}
+.tcal-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-weight:700;font-size:var(--f-sm);color:var(--muted);padding-bottom:4px}
+.tcal-dow .wk{color:var(--late)}.tcal-dow .sat{color:var(--sat)}
+.tcal-w{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:30px repeat(var(--lanes),24px) minmax(10px,auto);row-gap:2px;border-top:1px solid var(--line);min-height:92px}
+.tcal-w:last-of-type{border-bottom:1px solid var(--line)}
+.tcal-d{border-left:1px solid var(--line);padding:2px 4px;cursor:pointer;min-width:0;overflow:hidden;position:relative}
+.tcal-d:first-child{border-left:0}
+.tcal-d:hover{background:var(--hover)}
+.tcal-d.wk{background:var(--wkend)}.tcal-d.hol{background:var(--hol)}.tcal-d.other{opacity:.45}
+.tcal-d.today .num{background:var(--accent);color:#fff;border-radius:50%}
+.tcal-d.sel{outline:2px solid var(--accent);outline-offset:-2px;border-radius:4px}
+.tcal-d .num{width:24px;height:24px}
+.tcal-d .holname{font-size:11px;white-space:nowrap}
+.tcal-more{position:absolute;right:4px;bottom:2px;color:var(--accent);font-weight:700}
+.tcal-bar{z-index:1;margin:0 3px;justify-content:flex-start;text-align:left;padding:0 8px;border-radius:6px;display:flex;align-items:center;gap:6px;min-width:0;cursor:pointer;font-size:var(--f-sm);font-weight:600;
+  background:color-mix(in srgb,var(--k) 18%,var(--panel));color:color-mix(in srgb,var(--k) 75%,var(--text));border-left:4px solid var(--k);white-space:nowrap;overflow:hidden}
+.tcal-bar>span:first-child{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
+.tcal-bar .tcal-who{font-weight:400;font-size:11px;opacity:.8;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tcal-bar:hover{background:color-mix(in srgb,var(--k) 30%,var(--panel))}
+.tcal-bar.now{background:var(--k);color:#fff}.tcal-bar.now .tcal-who{opacity:.9}
+.tcal-bar.cont{border-left-style:dashed;border-top-left-radius:0;border-bottom-left-radius:0;margin-left:0}
+.tcal-bar.more{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:0}
+.tcal-bar.cancel{opacity:.5;text-decoration:line-through}
+.tcal-bar.done{opacity:.75}
+.tcal-legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:8px}
+.tcal-legend i{display:inline-block;width:14px;height:10px;border-radius:3px;background:var(--k);margin-right:5px;vertical-align:-1px}
+.tcal-tip{margin-left:auto;color:var(--muted)}
+.tsplit .tcards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+@media(max-width:1280px){.tsplit{grid-template-columns:1fr}.tcal{position:static}}
+@media(max-width:700px){.tcal{padding:8px}.tcal-w{grid-template-rows:26px repeat(var(--lanes),20px) minmax(6px,auto);min-height:64px}.tcal-bar{padding:0 4px;font-size:11px;display:block;line-height:20px;text-overflow:ellipsis}.tcal-bar>span:first-child{display:inline}.tcal-bar .tcal-who,.tcal-d .holname,.tcal-tip{display:none}}
