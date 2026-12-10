@@ -10,6 +10,7 @@ import Home, { CategoryPage, ProjectsHome } from './pages/Home.jsx';
 import MyTasks from './pages/MyTasks.jsx';
 import Project from './pages/Project.jsx';
 import Admin from './pages/Admin.jsx';
+import Trips, { TripDetail } from './pages/Trips.jsx';
 import Modal from './components/Modal.jsx';
 import { tr, LANGS, getLang, setLang } from './i18n.js';
 import { initContentTr, setContentTr, useContentTrState } from './contentTr.jsx';
@@ -122,6 +123,7 @@ export default function App() {
             <NavLink to="/" end className="snav" style={{ '--c': 'var(--c-blue)' }}><span className="ico"><Icon name="home" /></span>{tr('홈')}</NavLink>
             <NavLink to="/my" className="snav" style={{ '--c': 'var(--c-green)' }}><span className="ico"><Icon name="check" /></span>{tr('내 할 일')}</NavLink>
             <NavLink to="/projects" end className="snav" style={{ '--c': 'var(--c-orange)' }}><span className="ico"><Icon name="folder" /></span>{tr('프로젝트')}</NavLink>
+            {!user.external && <NavLink to="/trips" className="snav" style={{ '--c': 'var(--c-teal)' }}><span className="ico"><Icon name="plane" /></span>{tr('출장')}</NavLink>}
             {user.role === 'admin' && <NavLink to="/admin" className="snav" style={{ '--c': 'var(--c-purple)' }}><span className="ico"><Icon name="settings" /></span>{tr('관리')}</NavLink>}
           </nav>
           <SideProjects />
@@ -153,6 +155,8 @@ export default function App() {
             <Route path="/projects" element={<ProjectsHome />} />
             <Route path="/c/:cat" element={<CategoryPage />} />
             <Route path="/projects/:id/*" element={<Project />} />
+            <Route path="/trips" element={user.external ? <Navigate to="/" /> : <Trips />} />
+            <Route path="/trips/:id" element={user.external ? <Navigate to="/" /> : <TripDetail />} />
             <Route path="/admin" element={user.role === 'admin' ? <Admin /> : <Navigate to="/" />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>

@@ -25,6 +25,7 @@ const TIPS = {
   calendar: ['작업을 달력으로 봅니다. 공휴일과 주말이 색으로 구분됩니다.'],
   issues: ['문제·요청 사항을 기록하고 관련 작업과 연결합니다.', '목표일이 지나면 지연으로 표시됩니다.'],
   meetings: ['회의를 녹음하면 회의록과 AI 요약이 만들어집니다.', '요약의 할 일은 버튼 하나로 할 일에 등록할 수 있습니다.'],
+  trips: ['출장을 등록하고 Agenda·세부 일정·회의·사진·비용을 기록합니다.', '프로젝트를 연결하면 그 프로젝트의 출장 탭과 달력·간트에도 보입니다.'],
   settings: ['참여자·단계·칸반 열·기준선과 템플릿 저장을 여기서 관리합니다.']
 };
 
@@ -34,6 +35,7 @@ export function tipKey(pathname) {
   if (pathname === '/projects') return 'projects';
   if (pathname.startsWith('/c/')) return 'category';
   if (pathname.startsWith('/admin')) return 'admin';
+  if (pathname.startsWith('/trips')) return 'trips';
   const m = pathname.match(/^\/projects\/\d+\/([a-z]+)/);
   return m && TIPS[m[1]] ? m[1] : null;
 }

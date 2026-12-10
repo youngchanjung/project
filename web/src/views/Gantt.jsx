@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useProject, FilterBar } from '../pages/Project.jsx';
 import Dropdown, { DDCheck, DDRadio } from '../components/Dropdown.jsx';
@@ -25,7 +26,8 @@ function loadOpt() {
 }
 
 export default function Gantt() {
-  const { filtered: all, phases, holidays, td, color, openTask, tasks, deps, project, toast, can, reload, bl, baseSel, setBaseSel, baselines, events } = useProject();
+  const { filtered: all, phases, holidays, td, color, openTask, tasks, deps, project, toast, can, reload, bl, baseSel, setBaseSel, baselines, events, trips } = useProject();
+  const navTo = useNavigate();
   // 하위 작업(WBS): 요약 작업 id 집합과 접힌 요약 작업
   const parentIds = new Set(tasks.map(t => t.parent_id).filter(Boolean));
   const [wfold, setWfold] = useState(() => new Set());
@@ -207,6 +209,14 @@ export default function Gantt() {
     scale.push(<div key={'ev' + e.id} className="gev" style={{ left: l, width: w, '--k': e.color }} title={`${e.name} ${fmt(e.start)}~${fmt(e.end)}`}>{e.name}</div>);
     bg.push(<div key={'evb' + e.id} className="gbg" style={{ left: l, width: w, background: e.color, opacity: .1 }} />);
   }
+  // 12/10 이 프로젝트에 연결된 출장: 머리 띠(✈)와 본문 옅은 배경. 누르면 출장 상세로
+  const tripsIn = (trips || []).filter(t => !t.cancelled && t.end >= min && t.start <= max);
+  for (const t of tripsIn) {
+    const s = t.start < min ? min : t.start, e = t.end > max ? max : t.end;
+    const l = x(s), w = Math.max(ppd, (diff(s, e) + 1) * ppd), k = t.kind === 'overseas' ? 'var(--c-blue)' : 'var(--c-green)';
+    scale.push(<div key={'trip' + t.id} className="gev gtrip" style={{ left: l, width: w, '--k': k }} title={`${tr('출장')}: ${t.title} ${fmt(t.start)}~${fmt(t.end)} · ${t.members.map(m => m.name).join(', ')}`} onClick={() => navTo(`/trips/${t.id}`)}>✈ {t.title}</div>);
+    bg.push(<div key={'tripb' + t.id} className="gbg" style={{ left: l, width: w, background: k, opacity: .07 }} />);
+  }
   const grid = zoom === 'month' ? null : { backgroundImage: 'linear-gradient(to right, var(--line) 1px, transparent 1px)', backgroundSize: `${zoom === 'day' ? ppd : 7 * ppd}px 100%` };
 
   // 표의 날짜: 올해는 11/28 (토), 다른 해는 2027.1.4 (월)
@@ -290,7 +300,7 @@ export default function Gantt() {
               <div className="gc name" style={{ width: NAME_W }}>{tr('작업명')}</div>
               {cols.map(([k, n, w]) => <div key={k} className="gc" style={{ width: w }}>{tr(n)}</div>)}
             </div>
-            <div className="gscale" style={{ width: W, height: evs.length ? 84 : undefined }}>{scale}</div>
+            <div className="gscale" style={{ width: W, height: evs.length || tripsIn.length ? 84 : undefined }}>{scale}</div>
           </div>
           <div style={{ position: 'relative' }}>
             <div style={{ position: 'absolute', left: LW, top: 0, bottom: 0, width: W, pointerEvents: 'none' }}>

@@ -20,6 +20,7 @@ import Plan from '../views/Plan.jsx';
 import Progress from '../views/Progress.jsx';
 import SCurve from '../views/SCurve.jsx';
 import Photos from '../views/Photos.jsx';
+import { ProjectTrips } from './Trips.jsx';
 import TaskModal from '../components/TaskModal.jsx';
 import IssueModal from '../components/IssueModal.jsx';
 import { tr } from '../i18n.js';
@@ -29,7 +30,7 @@ import Icon from '../components/Icon.jsx';
 const TAB_META = {
   gantt: ['gantt', 'blue', 'plan'], lookahead: ['eye', 'teal', 'plan'], tasks: ['list', 'slate', 'plan'], calendar: ['calendar', 'green', 'plan'], schedule: ['calendar', 'green', 'plan'], plan: ['calusers', 'teal', 'plan'],
   progress: ['edit', 'orange', 'track'], scurve: ['trend', 'purple', 'track'], dashboard: ['grid', 'blue', 'track'], photos: ['camera', 'amber', 'track'], workload: ['users', 'purple', 'track'],
-  issues: ['alert', 'red', 'collab'], board: ['kanban', 'pink', 'collab'], meetings: ['mic', 'teal', 'collab'], settings: ['settings', 'slate', 'set']
+  issues: ['alert', 'red', 'collab'], board: ['kanban', 'pink', 'collab'], meetings: ['mic', 'teal', 'collab'], trips: ['plane', 'teal', 'collab'], settings: ['settings', 'slate', 'set']
 };
 const GROUP_NAME = { plan: '일정', track: '현황', collab: '협업', set: '' };
 
@@ -124,7 +125,7 @@ export default function Project() {
   const isCons = cat.key === 'construction';
   const NAMES = {
     dashboard: tr('대시보드'), gantt: tr('간트'), lookahead: tr('룩어헤드'), progress: tr('진척 입력'), scurve: tr('공정률'), photos: tr('현장 사진'), calendar: tr('달력'), schedule: tr('일정'), tasks: tr(isCons ? '작업 목록' : '할 일 목록'),
-    board: tr('칸반'), workload: tr('업무량'), plan: tr('배치 달력'), issues: `${tr('이슈')} (${data.issues.filter(i => i.status !== '해결완료').length})`, meetings: tr('회의록'), settings: tr('설정')
+    board: tr('칸반'), workload: tr('업무량'), plan: tr('배치 달력'), issues: `${tr('이슈')} (${data.issues.filter(i => i.status !== '해결완료').length})`, meetings: tr('회의록'), trips: tr('출장'), settings: tr('설정')
   };
   // 외부 협력자: 자기 카드 관련 화면만
   const EXT_TABS = ['board', 'tasks', 'calendar', 'gantt', 'workload'];
@@ -177,6 +178,7 @@ export default function Project() {
           <Route path="tasks" element={<><FilterBar /><TaskList /></>} />
           <Route path="issues" element={<Issues />} />
           <Route path="meetings/*" element={<Meetings />} />
+          <Route path="trips" element={<ProjectTrips project={p} trips={data.trips || []} />} />
           <Route path="settings" element={<Settings />} />
           <Route path="*" element={<Navigate to={`/projects/${id}/${cat.view}`} />} />
         </Routes>

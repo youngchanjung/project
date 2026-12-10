@@ -91,11 +91,11 @@ export function downloadCSV(name, cols, rows) {
 // view: 프로젝트를 열면 먼저 보이는 화면, tabs: 탭 순서
 export const CATEGORIES = [
   { key: 'research', name: '연구', icon: '🔬', color: '#8e5bd8', desc: '회의·시험·보고 일정 중심 (Teams·Outlook 연동 예정)',
-    view: 'schedule', tabs: ['schedule', 'tasks', 'meetings', 'board', 'gantt', 'issues', 'dashboard', 'settings'] },
+    view: 'schedule', tabs: ['schedule', 'tasks', 'meetings', 'board', 'gantt', 'issues', 'dashboard', 'trips', 'settings'] },
   { key: 'construction', name: '시공', icon: '🏗️', color: '#d9822b', desc: '상세 스케줄: 간트·크리티컬 패스·기준선·룩어헤드',
-    view: 'gantt', tabs: ['gantt', 'lookahead', 'tasks', 'progress', 'scurve', 'calendar', 'dashboard', 'photos', 'issues', 'board', 'meetings', 'settings'] },
+    view: 'gantt', tabs: ['gantt', 'lookahead', 'tasks', 'progress', 'scurve', 'calendar', 'dashboard', 'photos', 'issues', 'board', 'meetings', 'trips', 'settings'] },
   { key: 'design', name: '설계', icon: '📐', color: '#159a8c', desc: '할 일을 카드로 만들고 칸반에서 끌어 옮기기',
-    view: 'board', tabs: ['board', 'plan', 'workload', 'tasks', 'calendar', 'gantt', 'issues', 'meetings', 'dashboard', 'settings'] }
+    view: 'board', tabs: ['board', 'plan', 'workload', 'tasks', 'calendar', 'gantt', 'issues', 'meetings', 'trips', 'dashboard', 'settings'] }
 ];
 // 부서에서 볼 수 있는 카테고리인지 (user.categories 가 없으면 전부). 참여 프로젝트가 있는 카테고리는 따로 보여 줌
 export const catAllowed = (user, key) => !user?.categories || user.categories.includes(key);

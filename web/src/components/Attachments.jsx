@@ -67,8 +67,10 @@ export default function Attachments({ project, taskId, issueId, editable, toast,
 }
 
 // 사진 크게 보기 (← → 로 넘김, Esc 로 닫음)
-export function Lightbox({ project, list, index, setIndex, onDelete, extra }) {
+// url: 파일 주소 함수 (출장 사진 등 프로젝트 첨부가 아닌 경우). 없으면 프로젝트 첨부 주소
+export function Lightbox({ project, list, index, setIndex, onDelete, extra, url }) {
   const a = list[index];
+  const src = (x, dl) => (url ? url(x, dl) : fileUrl(project.id, x, dl));
   useEffect(() => {
     const k = e => {
       if (e.key === 'Escape') { e.stopPropagation(); setIndex(null); }
@@ -83,11 +85,11 @@ export function Lightbox({ project, list, index, setIndex, onDelete, extra }) {
       <button className="lb-close" aria-label={tr('닫기')}>✕</button>
       {index > 0 && <button className="lb-nav" style={{ left: 14 }} aria-label={tr('이전')} onClick={e => { e.stopPropagation(); setIndex(index - 1); }}>‹</button>}
       {index < list.length - 1 && <button className="lb-nav" style={{ right: 14 }} aria-label={tr('다음')} onClick={e => { e.stopPropagation(); setIndex(index + 1); }}>›</button>}
-      <img src={fileUrl(project.id, a)} alt={a.note || a.name} onClick={e => e.stopPropagation()} />
+      <img src={src(a)} alt={a.note || a.name} onClick={e => e.stopPropagation()} />
       <div className="lb-bar" onClick={e => e.stopPropagation()}>
         <b>{fmtY(a.taken_on)}</b>{a.note && <span>{a.note}</span>}{extra?.(a)}
         <span style={{ opacity: .7 }}>{a.name}{a.created_by_name ? ` · ${a.created_by_name}` : ''} · {index + 1}/{list.length}</span>
-        <a className="btn sm" href={fileUrl(project.id, a, true)}>{tr('내려받기')}</a>
+        <a className="btn sm" href={src(a, true)}>{tr('내려받기')}</a>
         {onDelete && <button className="btn sm" onClick={() => onDelete(a)}>{tr('삭제')}</button>}
       </div>
     </div>

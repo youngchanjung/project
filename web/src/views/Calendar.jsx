@@ -7,9 +7,12 @@ import CalendarSubscribe from '../components/CalendarSubscribe.jsx';
 import useFillHeight, { cellLimit } from '../hooks/useFillHeight.js';
 import { tr, locale } from '../i18n.js';
 import { Tx } from '../contentTr.jsx';
+import { TripDayChips, TripCard } from '../pages/Trips.jsx';
+import { useNavigate } from 'react-router-dom';
 
 export default function Calendar() {
-  const { filtered: all, holidays, td, color, openTask, can, phases, tasks, deps, project, toast } = useProject();
+  const { filtered: all, holidays, td, color, openTask, can, phases, tasks, deps, project, toast, trips } = useProject();
+  const nav = useNavigate();
   const ts = all.filter(t => !t.undated); // 날짜 없는 할 일은 칸반·할 일 목록에서만
   const [m, setM] = useState(td.slice(0, 7));
   const [sel, setSel] = useState(td);
@@ -36,6 +39,7 @@ export default function Calendar() {
       <div key={d} className={`day ${wd === 0 || wd === 6 ? 'wk' : ''} ${hm.has(d) ? 'hol' : ''} ${d.slice(0, 7) !== m ? 'other' : ''} ${d === td ? 'today' : ''} ${sel === d ? 'sel' : ''}`}
         onClick={() => setSel(d)} onDoubleClick={() => can() && openTask(null, { start: d, end: d })}>
         <span className="num">{+d.slice(8)}</span>{hm.has(d) && <span className="holname">{hm.get(d)}</span>}
+        <TripDayChips trips={trips} d={d} compact />
         {evs.slice(0, shown(evs.length)).map(([t, p]) => (
           <div key={t.id} className="ev" title={t.name} onClick={e => { e.stopPropagation(); openTask(t.id); }}
             style={{ borderColor: color(t.phase_id), background: color(t.phase_id) + '1f', ...(t.st === '완료' ? { opacity: .55, textDecoration: 'line-through' } : {}), ...(t.st === '지연' ? { color: 'var(--late)', fontWeight: 700 } : {}) }}>
@@ -66,6 +70,7 @@ export default function Calendar() {
         <div><div ref={fillRef} className="cal calfill" style={fillH ? { height: fillH, gridTemplateRows: `auto repeat(${weeks}, minmax(0, 1fr))` } : undefined}>{['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29'].map(x => <div key={x} className="dow">{dow(x)}</div>)}{cells}</div></div>
         <div className="card"><h3>{fmtY(sel)} ({dow(sel)}) <span className="small">{active.length}{tr('건')}</span></h3>
           {hm.has(sel) && <div className="badge b-지연" style={{ marginBottom: 8 }}>{tr('공휴일 ·')} {hm.get(sel)}</div>}
+          {(trips || []).filter(t => !t.cancelled && t.start <= sel && t.end >= sel).map(t => <div key={t.id} style={{ marginBottom: 8 }}><TripCard t={t} td={td} compact onClick={() => nav(`/trips/${t.id}`)} /></div>)}
           <div className="list">{active.map(t => <TaskRow key={t.id} t={t} right={<span className={`badge b-${t.st}`}>{tr(t.st)}</span>} />)}
             {!active.length && <div className="empty">{tr('이 날 진행되는 작업이 없습니다.')}</div>}</div></div>
       </div>
