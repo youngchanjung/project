@@ -8,7 +8,7 @@ import Modal from '../components/Modal.jsx';
 import DateInput from '../components/DateInput.jsx';
 import Icon from '../components/Icon.jsx';
 import { Lightbox } from '../components/Attachments.jsx';
-import { today, diff, addD, fmtYW, fmtW, catOf, personColor, downloadXLSX } from '../util.js';
+import { today, diff, addD, fmtYW, fmtW, catOf, personColor, downloadXLSX, weekday, monthAdd } from '../util.js';
 import { tr, locale } from '../i18n.js';
 import { Tx } from '../contentTr.jsx';
 
@@ -58,6 +58,7 @@ export default function Trips() {
   const [q, setQ] = useState('');
   const [mine, setMine] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [day, setDay] = useState(null); // 달력에서 고른 날: 그날 출장만 목록에
   const { user } = useApp();
   const load = () => api.get('/trips').then(setList).catch(e => toast(e.message));
   useEffect(() => { load(); }, []); // eslint-disable-line
@@ -66,12 +67,17 @@ export default function Trips() {
   const td = today();
   const projects = useMemo(() => { const m = new Map(); for (const t of list || []) if (t.project) m.set(t.project.id, t.project); return [...m.values()].sort((a, b) => a.name.localeCompare(b.name)); }, [list]);
   const ql = q.trim().toLowerCase();
-  const shown = (list || []).filter(t => !kind || t.kind === kind)
+  // 달력은 기간(진행·예정/지난) 거르기와 상관없이 나머지 거르기만 따른다
+  const base = (list || []).filter(t => !kind || t.kind === kind)
     .filter(t => !pid || String(t.project_id || '') === pid)
     .filter(t => !mine || t.members.some(m => m.id === user.id))
-    .filter(t => when === 'all' || (when === 'past' ? ['done', 'cancel'].includes(tripState(t, td)) : ['now', 'plan'].includes(tripState(t, td))))
     .filter(t => !ql || [t.title, t.country, t.city, t.purpose, t.project?.name, ...t.members.map(m => m.name)].join(' ').toLowerCase().includes(ql));
-  const groups = when === 'past'
+  const shown = base
+    .filter(t => !day || (t.start <= day && t.end >= day))
+    .filter(t => day || when === 'all' || (when === 'past' ? ['done', 'cancel'].includes(tripState(t, td)) : ['now', 'plan'].includes(tripState(t, td))))
+    .filter(t => !ql || [t.title, t.country, t.city, t.purpose, t.project?.name, ...t.members.map(m => m.name)].join(' ').toLowerCase().includes(ql));
+  const groups = day ? [['now', shown.filter(t => tripState(t, td) === 'now')], ['plan', shown.filter(t => tripState(t, td) === 'plan')], ['done', shown.filter(t => ['done', 'cancel'].includes(tripState(t, td)))]]
+    : when === 'past'
     ? [['done', shown.filter(t => tripState(t, td) !== 'now' && tripState(t, td) !== 'plan')]]
     : [['now', shown.filter(t => tripState(t, td) === 'now')], ['plan', shown.filter(t => tripState(t, td) === 'plan').reverse()], ...(when === 'all' ? [['done', shown.filter(t => ['done', 'cancel'].includes(tripState(t, td)))]] : [])];
   const all = list || [];
@@ -102,15 +108,98 @@ export default function Trips() {
         <input type="search" placeholder={tr('제목·장소·출장자 검색')} value={q} onChange={e => setQ(e.target.value)} />
         <span className="small">{tr('{n}건', { n: shown.length })}</span>
       </div>
-      {!list ? <div className="loading">{tr('불러오는 중…')}</div> : !shown.length ? <div className="empty card">{tr('표시할 출장이 없습니다. ‘+ 새 출장’으로 등록하세요.')}</div>
-        : groups.filter(([, l]) => l.length).map(([k, l]) => (
-          <section key={k} className="tgroup">
-            <h2 className="tgroup-h" style={{ '--c': STATE[k][1] }}>{tr(k === 'done' ? '지난 출장' : STATE[k][0])} <span className="small">{l.length}</span></h2>
-            <div className="tcards">{l.map(t => <TripCard key={t.id} t={t} td={td} onClick={() => nav(`/trips/${t.id}`)} />)}</div>
-          </section>
-        ))}
+      <div className="tsplit">
+        <div className="tsplit-l">
+          {day && <div className="tdayfilter"><Icon name="calendar" /> {tr('{d} 출장만 보는 중', { d: fmtYW(day) })}<button className="tbtn" onClick={() => setDay(null)}>✕ {tr('전체 보기')}</button></div>}
+          {!list ? <div className="loading">{tr('불러오는 중…')}</div> : !shown.length ? <div className="empty card">{tr('표시할 출장이 없습니다. ‘+ 새 출장’으로 등록하세요.')}</div>
+            : groups.filter(([, l]) => l.length).map(([k, l]) => (
+              <section key={k} className="tgroup">
+                <h2 className="tgroup-h" style={{ '--c': STATE[k][1] }}>{tr(k === 'done' ? '지난 출장' : STATE[k][0])} <span className="small">{l.length}</span></h2>
+                <div className="tcards">{l.map(t => <TripCard key={t.id} t={t} td={td} onClick={() => nav(`/trips/${t.id}`)} />)}</div>
+              </section>
+            ))}
+        </div>
+        <TripCalendar trips={base} td={td} day={day} onDay={d => setDay(d === day ? null : d)} onNew={d => setEditing({ start: d, end: d })} />
+      </div>
       {editing && <TripModal init={editing} onClose={() => setEditing(null)} onSaved={r => { setEditing(null); nav(`/trips/${r.trip.id}`); }} />}
     </main>
+  );
+}
+
+// ───────────────── 출장 달력 (목록 오른쪽) ─────────────────
+// 주마다 출장 기간을 막대로 그린다. 날짜를 누르면 왼쪽 목록이 그날 출장만, 두 번 누르면 그날로 새 출장
+export function TripCalendar({ trips, td = today(), day, onDay, onNew }) {
+  const nav = useNavigate();
+  const [m, setM] = useState(td.slice(0, 7));
+  const [hol, setHol] = useState([]);
+  useEffect(() => { api.get('/holidays').then(setHol).catch(() => {}); }, []);
+  const hm = useMemo(() => {
+    const r = new Map();
+    for (const h of hol) { const n = (h.name || '').split('/').pop().trim(), l = r.get(h.date) || []; if (n && !l.includes(n)) r.set(h.date, [...l, n]); else r.set(h.date, l); }
+    return r;
+  }, [hol]);
+  const start = addD(m + '-01', -weekday(m + '-01')); // 일요일 시작
+  const weeks = [];
+  const last = addD(monthAdd(m, 1) + '-01', -1);
+  for (let ws = start; ws <= last; ws = addD(ws, 7)) weeks.push(ws);
+  const sorted = [...trips].sort((a, b) => a.start.localeCompare(b.start) || diff(b.start, b.end) - diff(a.start, a.end));
+  const MAXL = 4;
+  const inMonth = sorted.filter(t => t.end >= start && t.start <= addD(start, weeks.length * 7 - 1));
+  return (
+    <aside className="tcal card">
+      <div className="tcal-h">
+        <button className="btn" onClick={() => setM(monthAdd(m, -1))} aria-label={tr('이전 달')}>◀</button>
+        <b>{new Date(m + '-15T00:00:00').toLocaleDateString(locale(), { year: 'numeric', month: 'long' })}</b>
+        <button className="btn" onClick={() => setM(monthAdd(m, 1))} aria-label={tr('다음 달')}>▶</button>
+        <button className="btn" onClick={() => setM(td.slice(0, 7))}>{tr('오늘')}</button>
+        <div className="sp" />
+        <span className="small">{tr('이 달 출장 {n}건', { n: inMonth.filter(t => !t.cancelled && t.end >= m + '-01' && t.start <= last).length })}</span>
+      </div>
+      <div className="tcal-dow">{Array.from({ length: 7 }, (_, i) => <span key={i} className={i === 0 ? 'wk' : i === 6 ? 'sat' : ''}>{new Date(Date.UTC(2023, 11, 31 + i)).toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' })}</span>)}</div>
+      {weeks.map(ws => {
+        const we = addD(ws, 6);
+        const segs = [], lanes = [];
+        for (const t of sorted) {
+          if (t.end < ws || t.start > we) continue;
+          const s0 = t.start < ws ? ws : t.start, e0 = t.end > we ? we : t.end;
+          const a = diff(ws, s0), b = diff(ws, e0);
+          let l = 0; while (lanes[l] != null && lanes[l] >= a) l++;
+          lanes[l] = b;
+          segs.push({ t, a, b, l, cont: t.start < ws, more: t.end > we });
+        }
+        const hidden = Array.from({ length: 7 }, (_, i) => segs.filter(s => s.l >= MAXL && s.a <= i && s.b >= i).length);
+        const nl = Math.min(MAXL, lanes.length);
+        return (
+          <div key={ws} className="tcal-w" style={{ '--lanes': nl }}>
+            {Array.from({ length: 7 }, (_, i) => {
+              const d = addD(ws, i), wd = weekday(d);
+              return (
+                <div key={d} className={`tcal-d ${wd === 0 || wd === 6 ? 'wk' : ''} ${hm.has(d) ? 'hol' : ''} ${d.slice(0, 7) !== m ? 'other' : ''} ${d === td ? 'today' : ''} ${d === day ? 'sel' : ''}`}
+                  style={{ gridColumn: i + 1, gridRow: `1 / ${nl + 3}` }} onClick={() => onDay(d)} onDoubleClick={() => onNew(d)} title={hm.get(d)?.join(', ') || ''}>
+                  <span className="num">{+d.slice(8)}</span>{hm.has(d) && <span className="holname">{hm.get(d).join(' · ')}</span>}
+                  {hidden[i] > 0 && <span className="tcal-more small">+{hidden[i]}</span>}
+                </div>
+              );
+            })}
+            {segs.filter(s => s.l < MAXL).map(({ t, a, b, l, cont, more }) => {
+              const st = tripState(t, td), [, kc] = KIND[t.kind] || KIND.domestic;
+              return (
+                <div key={t.id} className={`tcal-bar ${st} ${cont ? 'cont' : ''} ${more ? 'more' : ''}`} style={{ gridColumn: `${a + 1} / ${b + 2}`, gridRow: l + 2, '--k': kc }}
+                  title={`${t.title} (${fmtW(t.start)}~${fmtW(t.end)}) · ${placeTxt(t)} · ${t.members.map(x => x.name).join(', ')}`}
+                  onClick={e => { e.stopPropagation(); nav(`/trips/${t.id}`); }}>
+                  <span>{t.kind === 'overseas' ? '✈' : '🚗'} <Tx>{t.title}</Tx></span>
+                  {b - a >= 1 && <span className="tcal-who">{t.members.map(x => x.name).join(', ')}</span>}
+                </div>
+              );
+            })}
+          </div>
+        );
+      })}
+      <div className="tcal-legend small">
+        <span><i style={{ '--k': KIND.domestic[1] }} />{tr('국내')}</span><span><i style={{ '--k': KIND.overseas[1] }} />{tr('해외')}</span>
+        <span className="tcal-tip">{tr('날짜를 누르면 그날 출장만 목록에, 두 번 누르면 새 출장')}</span>
+      </div>
+    </aside>
   );
 }
 
@@ -553,7 +642,7 @@ export function TripDayChips({ trips, d, compact }) {
   const on = (trips || []).filter(t => !t.cancelled && t.start <= d && t.end >= d);
   return on.map(t => {
     const [, kc] = KIND[t.kind] || KIND.domestic;
-    const first = t.start === d || new Date(d + 'T00:00:00Z').getUTCDay() === 1; // 시작일·월요일에는 제목
+    const first = t.start === d || new Date(d + 'T00:00:00Z').getUTCDay() === 0; // 시작일·일요일(주 첫날)에는 제목
     return (
       <div key={'trip' + t.id} className={`ev tripev ${first ? 'first' : ''}`} style={{ '--k': kc }} title={`${tr('출장')}: ${t.title} (${fmtW(t.start)}~${fmtW(t.end)}) · ${t.members.map(m => m.name).join(', ')}`}
         onClick={e => { e.stopPropagation(); nav(`/trips/${t.id}`); }} onDoubleClick={e => e.stopPropagation()}>

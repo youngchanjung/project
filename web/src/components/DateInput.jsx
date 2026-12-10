@@ -77,13 +77,13 @@ export default function DateInput({ value, onChange, title, style, disabled, cla
   const td = today();
   const [y, m] = ym ? ym.split('-').map(Number) : [0, 0];
   const first = ym ? new Date(Date.UTC(y, m - 1, 1)) : null;
-  const lead = first ? (first.getUTCDay() + 6) % 7 : 0; // 월요일 시작
+  const lead = first ? first.getUTCDay() : 0; // 일요일 시작 (Outlook과 같게, 12/10)
   const days = first ? new Date(Date.UTC(y, m, 0)).getUTCDate() : 0;
   const cells = [];
   for (let i = 0; i < lead; i++) cells.push(null);
   for (let d = 1; d <= days; d++) cells.push(`${ym}-${pad(d)}`);
   while (cells.length % 7) cells.push(null);
-  const wk = ym ? [...Array(7)].map((_, i) => new Intl.DateTimeFormat(locale(), { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i)))) : [];
+  const wk = ym ? [...Array(7)].map((_, i) => new Intl.DateTimeFormat(locale(), { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 11, 31 + i)))) : [];
   const title2 = ym ? new Intl.DateTimeFormat(locale(), { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(first) : '';
 
   return (
@@ -109,9 +109,9 @@ export default function DateInput({ value, onChange, title, style, disabled, cla
             <button type="button" className="dpick-nav" onClick={() => setYm(monthAdd(ym, 12))} title={tr('다음 해')}>»</button>
           </div>
           <div className="dpick-g">
-            {wk.map((w, i) => <div key={'w' + i} className={`dpick-w ${i === 5 ? 'sat' : i === 6 ? 'we' : ''}`}>{w}</div>)}
+            {wk.map((w, i) => <div key={'w' + i} className={`dpick-w ${i === 6 ? 'sat' : i === 0 ? 'we' : ''}`}>{w}</div>)}
             {cells.map((d, i) => d
-              ? <button type="button" key={d} className={`dpick-d ${d === v ? 'sel' : ''} ${d === td ? 'td' : ''} ${i % 7 === 5 ? 'sat' : ''} ${i % 7 === 6 || hol.has(d) ? 'we' : ''}`} onClick={() => pick(d)} title={hol.get(d) || undefined}>
+              ? <button type="button" key={d} className={`dpick-d ${d === v ? 'sel' : ''} ${d === td ? 'td' : ''} ${i % 7 === 6 ? 'sat' : ''} ${i % 7 === 0 || hol.has(d) ? 'we' : ''}`} onClick={() => pick(d)} title={hol.get(d) || undefined}>
                   {+d.slice(8)}{hol.has(d) && <span className="dpick-hn">{hol.get(d)}</span>}</button>
               : <div key={'e' + i} />)}
           </div>
