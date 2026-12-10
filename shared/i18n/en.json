@@ -1375,5 +1375,9 @@
   "휴대폰에서는 ‘사진 찍기’로 바로 찍어 올릴 수 있습니다.": "On a phone, use 'Take photo' to shoot and upload directly.",
   "휴일 달력": "Holiday calendar",
   "휴일 달력 국가는 {0} 중에서 고르세요.": "Choose the holiday calendar country from {0}.",
-  "휴일 달력 국가를 고르세요.": "Choose a holiday calendar country."
+  "휴일 달력 국가를 고르세요.": "Choose a holiday calendar country.",
+  "아이디는 비울 수 없습니다.": "Username cannot be left blank.",
+  "아이디에는 띄어쓰기를 쓸 수 없습니다.": "You cannot use spaces in the username.",
+  "아이디는 64자 이하로 입력하세요.": "Please enter a username of 64 characters or fewer.",
+  "저장하면 다음 로그인부터 새 아이디를 사용합니다. 작업·권한·작성 기록은 그대로 유지됩니다.": "After saving, the new username is used from the next login. Tasks, permissions and activity history remain unchanged."
 }

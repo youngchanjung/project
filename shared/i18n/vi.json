@@ -1375,5 +1375,9 @@
   "휴대폰에서는 ‘사진 찍기’로 바로 찍어 올릴 수 있습니다.": "Trên điện thoại, dùng 'Chụp ảnh' để chụp và tải lên ngay.",
   "휴일 달력": "Lịch ngày lễ",
   "휴일 달력 국가는 {0} 중에서 고르세요.": "Hãy chọn quốc gia lịch ngày lễ trong số {0}.",
-  "휴일 달력 국가를 고르세요.": "Hãy chọn quốc gia lịch ngày lễ."
+  "휴일 달력 국가를 고르세요.": "Hãy chọn quốc gia lịch ngày lễ.",
+  "아이디는 비울 수 없습니다.": "Không được để trống tên đăng nhập.",
+  "아이디에는 띄어쓰기를 쓸 수 없습니다.": "Không được sử dụng khoảng trắng trong tên đăng nhập.",
+  "아이디는 64자 이하로 입력하세요.": "Vui lòng nhập tên đăng nhập không quá 64 ký tự.",
+  "저장하면 다음 로그인부터 새 아이디를 사용합니다. 작업·권한·작성 기록은 그대로 유지됩니다.": "Sau khi lưu, tên đăng nhập mới sẽ được dùng từ lần đăng nhập tiếp theo. Công việc, quyền hạn và lịch sử hoạt động được giữ nguyên."
 }
